@@ -125,7 +125,7 @@ test.describe("Stage 05 Desktop Auth & Shell Security Checks", () => {
     expect(bknOptionValue).toBeTruthy();
 
     await branchSelect.selectOption(bknOptionValue!);
-    await expect(page.locator("header")).toContainText("BR-BKN");
+    await expect(page.locator("header").first()).toContainText("BR-BKN");
     await page.reload();
     await expect(page.getByLabel("Active branch scope").first()).toHaveValue(
       bknOptionValue!,

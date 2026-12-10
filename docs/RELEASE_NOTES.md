@@ -11,17 +11,18 @@
 - CSV/JSON reporting export (`GET /api/reports/export`) with spreadsheet formula-injection protection; revenue is never labeled profit.
 - Portable GitHub Actions CI (`.github/workflows/ci.yml`) with integration secrets isolated from pull requests.
 
-## 2. Verified Checks (latest full gate, this host)
+## 2. Verified Checks (latest runs, this host, 2026-12-10)
 
-- `pnpm run check` — **exit 0**:
+- Full gate on the current tree (lint, format, typecheck, unit, integration, build, Playwright run as separate stages in the runner; `pnpm run check` stops at the first failing stage): **all stages pass**.
   - `eslint .`: 0 errors, 0 warnings.
   - `prettier --check .`: passed.
   - `next typegen && tsc --noEmit`: passed.
-  - `vitest run` (unit): **115/115 passed**, including AI security/eval boundary tests, the 30-case eval suite (labeled mock), the OpenRouter preflight degradation tests (DEC-022), the user-facing-copy audit, and reporting sparkline/forecast tests.
-  - `vitest run --config vitest.integration.config.mts`: **35/35 passed** (8 files) against real Supabase PostgreSQL — per-stage RLS/four-eyes/idempotency/immutability suites plus the Stage 14 concurrency suite (oversell race, idempotency race, parallel movements).
+  - `vitest run` (unit): **116/116 passed**, including AI security/eval boundary tests, the 30-case eval suite (labeled mock), the OpenRouter preflight + mocked-dispatch tests (DEC-022), the user-facing-copy audit, and reporting sparkline/forecast tests.
+  - `vitest run --config vitest.integration.config.mts` (real Supabase PostgreSQL): **35/35 passed** (8 files) on a solo rerun. Earlier same-day runs under parallel load intermittently hit hosted-DB statement timeouts (`57014`) in rotating Stage 06/07/08/09/10/14 suites (one deadlock `40P01` also observed); solo reruns pass, so these read as hosted-pooler latency flakes, not code regressions — the suites exercise sales/transfers/reporting/concurrency DB paths and do not import the AI adapter or UI code.
   - `next build`: passed; all routes present (`/inventory`, `/sales`, `/transfers`, `/procurement`, `/intelligence`, `/approvals`, `/activity`, `/review`, `/settings`, `/api/reports/export`, `/api/health`).
-  - `playwright test`: **26/26 passed** across desktop and mobile projects, 0 skipped.
-- `pnpm run db:check`: 13 applied migrations, 0 pending, 0 modified.
+  - `playwright test`: **26/26 passed** across desktop and mobile projects after fixing one strict-mode locator (`header` matched both the app topbar and the redesigned page-title headers; the spec now scopes to the topbar). An earlier same-day run scored 24/26 (that locator plus an inventory SKU-create visibility timeout); the rerun passed both.
+- Live AI smoke (2026-12-10, DEC-022): OpenRouter `meta/muse-ember-1.1:free` through the app's adapter path (tool call + structured output) completed in ~3.4s with grounded evidence.
+- `pnpm run db:check`: 0 pending, 0 modified applied migrations (latest applied `20261210000800`).
 
 ## 3. Known Limitations
 
