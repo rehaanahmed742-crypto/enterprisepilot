@@ -1,0 +1,37 @@
+# Dependencies & package stores
+node_modules/
+.pnpm-store/
+
+# Next.js & build outputs
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Test, coverage & browser artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Local environment secrets (preserve .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local runner state & OS files
+.enterprisepilot-runner-marker
+.enterprisepilot-sync-manifest.json
+.enterprisepilot-dev.pid
+.enterprisepilot-dev.log
+.turbo/
+.vercel/
+.DS_Store
+Thumbs.db
+
+# Audit screenshot artifacts (kept on disk, never committed)
+docs/audit-screenshots-2026-12-10/*.png

@@ -1,0 +1,6 @@
+# Supabase CLI configuration (for remote linking and migration tracking;
+# local Docker containers are not used in Stage 05 per DEVELOPMENT_SETUP_PLAN.md).
+project_id = "enterprisepilot-dev"
+
+[db]
+major_version = 17

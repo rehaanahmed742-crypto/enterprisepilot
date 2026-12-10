@@ -1,0 +1,75 @@
+name: EnterprisePilot CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, unit tests, build, browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm exec eslint .
+      - name: Format check
+        run: pnpm exec prettier --check .
+      - name: Typecheck
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
+      - name: Unit tests
+        run: pnpm exec vitest run
+      - name: Build
+        run: pnpm exec next build
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser tests
+        run: pnpm exec playwright test
+
+  integration:
+    name: Isolated development database integration tests
+    runs-on: ubuntu-latest
+    # Only runs on trusted pushes with explicitly configured isolated dev secrets.
+    # Never runs for untrusted pull requests.
+    if: github.event_name == 'push' && vars.EP_INTEGRATION_ENABLED == 'true'
+    environment: development
+    env:
+      SUPABASE_TARGET_ENV: development
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.DEV_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_DB_URL: ${{ secrets.DEV_SUPABASE_DB_URL }}
+      EP_TEST_USER_PASSWORD: ${{ secrets.DEV_EP_TEST_USER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify isolated development target
+        run: node scripts/db-target.mjs
+      - name: Apply migrations
+        run: node scripts/db-migrate.mjs
+      - name: Integration tests
+        run: pnpm exec vitest run --config vitest.integration.config.mts
