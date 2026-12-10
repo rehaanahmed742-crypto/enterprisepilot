@@ -2,15 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  CheckCircle2,
-  History,
-  Plus,
-  ReceiptText,
-  RotateCcw,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   recordReturnAction,
   recordSaleAction,
@@ -28,6 +20,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatMinorUnits } from "@/lib/money";
 import {
   calculateSalePreviewMinor,
@@ -116,6 +117,14 @@ export function SalesWorkspace({
     () => authorizedBranches.filter((b) => b.isActive),
     [authorizedBranches],
   );
+  const branchScopeSummary = React.useMemo(() => {
+    if (activeBranchId === "all") {
+      return `${activeOnlyBranches.length} authorized branches`;
+    }
+    const active = authorizedBranches.find((b) => b.id === activeBranchId);
+    return active ? `Scoped to ${active.code} · ${active.name}` : "Scoped branch";
+  }, [activeBranchId, activeOnlyBranches.length, authorizedBranches]);
+
   const branchMap = React.useMemo(
     () => new Map(authorizedBranches.map((b) => [b.id, b])),
     [authorizedBranches],
@@ -467,63 +476,33 @@ export function SalesWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Header & Role Badges */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Sales &amp; Returns
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Atomic branch checkout with server-calculated unit price snapshots and
-            eligible-quantity guarded returns.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">
-            {activeBranchId === "all"
-              ? `Viewing ${activeOnlyBranches.length} authorized branches`
-              : (() => {
-                  const active = authorizedBranches.find((b) => b.id === activeBranchId);
-                  return active
-                    ? `Scoped to ${active.code} · ${active.name}`
-                    : "Scoped branch";
-                })()}
-          </Badge>
-          {canMutateSales ? <Badge variant="secondary">Sales Write Enabled</Badge> : null}
-          {canMutateReturns ? (
-            <Badge variant="secondary">Returns Write Enabled</Badge>
-          ) : null}
-        </div>
-      </div>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Sales &amp; Returns
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {branchScopeSummary} · Atomic branch checkout with server-calculated unit price
+          snapshots and eligible-quantity guarded returns.
+        </p>
+      </header>
 
-      {/* MVP Scope Disclaimer */}
+      {/* Internal POS Informational Bar */}
       <section
-        aria-label="MVP scope disclaimer"
-        className="rounded-lg border border-amber-300 bg-amber-50/80 px-4 py-3 text-xs text-amber-950"
+        aria-label="POS scope disclaimer"
+        className="rounded-lg border border-border bg-raised px-4 py-2.5 text-xs text-muted-foreground"
       >
-        <div className="flex items-start gap-2.5">
-          <TriangleAlert
-            className="mt-0.5 size-4 shrink-0 text-amber-800"
-            aria-hidden="true"
-          />
-          <p className="leading-relaxed font-medium">
-            Internal POS &amp; Returns — server-calculated minor-unit pricing; no external
-            payment processing or tax compliance claims
-          </p>
-        </div>
+        Internal POS &amp; Returns — server-calculated minor-unit pricing; no external
+        payment processing or tax compliance claims.
       </section>
 
       {/* Server Receipt Confirmation */}
       {lastReceipt ? (
-        <Card role="status" className="border-emerald-500/40 bg-emerald-500/5">
+        <Card role="status" className="border-positive-border bg-positive-bg/60">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-800">
-                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                <CardTitle className="text-base">
-                  Sale Completed — Receipt Confirmed
-                </CardTitle>
-              </div>
+              <CardTitle className="text-positive">
+                Sale Completed — Receipt Confirmed
+              </CardTitle>
               <Button
                 type="button"
                 size="sm"
@@ -533,23 +512,23 @@ export function SalesWorkspace({
                 Dismiss
               </Button>
             </div>
-            <CardDescription className="font-mono text-xs text-emerald-900">
+            <CardDescription className="font-mono text-xs text-positive">
               Sale ID: {lastReceipt.saleId} ·{" "}
               {formatUtcTimestamp(lastReceipt.completedAt)}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/20 bg-background/80 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-positive-border bg-surface px-3.5 py-2.5">
               <div>
                 <span className="text-xs text-muted-foreground">Branch: </span>
-                <span className="font-medium">
+                <span className="font-medium text-foreground">
                   {(() => {
                     const br = branchMap.get(lastReceipt.branchId);
                     return br ? `${br.code} · ${br.name}` : lastReceipt.branchId;
                   })()}
                 </span>
               </div>
-              <div className="font-mono font-semibold tabular-nums">
+              <div className="font-mono font-semibold text-foreground ep-tabular">
                 Total:{" "}
                 {formatMinorUnits(
                   lastReceipt.totalMinor,
@@ -558,21 +537,21 @@ export function SalesWorkspace({
                 )}
               </div>
             </div>
-            <ul className="divide-y divide-border/70 rounded-md border border-border bg-background/80 text-xs">
+            <ul className="divide-y divide-rule rounded-lg border border-border bg-surface text-xs">
               {lastReceipt.items.map((item) => {
                 const prod = productMap.get(item.productId);
                 return (
                   <li
                     key={item.saleItemId}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
                   >
                     <div>
-                      <span className="font-mono font-medium">
+                      <span className="font-mono font-medium text-foreground">
                         {prod?.sku ?? item.productId.slice(0, 8)}
                       </span>{" "}
-                      <span>{prod?.name ?? "Item"}</span>
+                      <span className="text-foreground">{prod?.name ?? "Item"}</span>
                     </div>
-                    <div className="font-mono text-muted-foreground tabular-nums">
+                    <div className="font-mono text-muted-foreground ep-tabular">
                       {item.quantity} ×{" "}
                       {formatMinorUnits(
                         item.unitPriceMinor,
@@ -598,15 +577,12 @@ export function SalesWorkspace({
 
       {/* Refund Confirmation */}
       {lastReturnResult ? (
-        <Card role="status" className="border-emerald-500/40 bg-emerald-500/5">
+        <Card role="status" className="border-positive-border bg-positive-bg/60">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-800">
-                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                <CardTitle className="text-base">
-                  Return Completed — Refund Confirmed
-                </CardTitle>
-              </div>
+              <CardTitle className="text-positive">
+                Return Completed — Refund Confirmed
+              </CardTitle>
               <Button
                 type="button"
                 size="sm"
@@ -616,24 +592,24 @@ export function SalesWorkspace({
                 Dismiss
               </Button>
             </div>
-            <CardDescription className="font-mono text-xs text-emerald-900">
+            <CardDescription className="font-mono text-xs text-positive">
               Return ID: {lastReturnResult.returnId} · Original Sale:{" "}
               {lastReturnResult.originalSaleId} ·{" "}
               {formatUtcTimestamp(lastReturnResult.completedAt)}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/20 bg-background/80 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-positive-border bg-surface px-3.5 py-2.5">
               <div>
                 <span className="text-xs text-muted-foreground">Branch: </span>
-                <span className="font-medium">
+                <span className="font-medium text-foreground">
                   {(() => {
                     const br = branchMap.get(lastReturnResult.branchId);
                     return br ? `${br.code} · ${br.name}` : lastReturnResult.branchId;
                   })()}
                 </span>
               </div>
-              <div className="font-mono font-semibold tabular-nums">
+              <div className="font-mono font-semibold text-foreground ep-tabular">
                 Refund Total:{" "}
                 {formatMinorUnits(
                   lastReturnResult.totalRefundMinor,
@@ -642,7 +618,7 @@ export function SalesWorkspace({
                 )}
               </div>
             </div>
-            <ul className="divide-y divide-border/70 rounded-md border border-border bg-background/80 text-xs">
+            <ul className="divide-y divide-rule rounded-lg border border-border bg-surface text-xs">
               {lastReturnResult.items.map((item) => {
                 const saleItem = saleItemMap.get(item.saleItemId);
                 const prod = productMap.get(item.productId);
@@ -651,21 +627,21 @@ export function SalesWorkspace({
                 return (
                   <li
                     key={item.returnItemId}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-medium">{sku}</span>
-                      <span>{itemName}</span>
+                      <span className="font-mono font-medium text-foreground">{sku}</span>
+                      <span className="text-foreground">{itemName}</span>
                       <Badge
                         variant={
-                          item.condition === "RESTOCKABLE" ? "secondary" : "destructive"
+                          item.condition === "RESTOCKABLE" ? "positive" : "destructive"
                         }
                         className="font-mono text-[11px]"
                       >
                         {item.condition}
                       </Badge>
                     </div>
-                    <div className="font-mono text-muted-foreground tabular-nums">
+                    <div className="font-mono text-muted-foreground ep-tabular">
                       {item.quantity} unit(s) · Refund{" "}
                       <span className="font-medium text-foreground">
                         {formatMinorUnits(
@@ -687,10 +663,7 @@ export function SalesWorkspace({
       {canMutateSales ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ReceiptText className="size-4" aria-hidden="true" />
-              POS Checkout
-            </CardTitle>
+            <CardTitle>POS Checkout</CardTitle>
             <CardDescription>
               Authoritative unit prices and branch available stock are verified inside a
               single database transaction.
@@ -703,236 +676,247 @@ export function SalesWorkspace({
                 required to record sales.
               </p>
             ) : (
-              <form onSubmit={handleSaleSubmit} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sale-branch">Target Branch</Label>
-                    <select
-                      id="sale-branch"
-                      value={selectedSaleBranchId}
-                      onChange={(e) => {
-                        setSaleBranchId(e.target.value);
-                        setSaleError(null);
-                      }}
-                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      {activeOnlyBranches.map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.code} · {branch.name}
-                        </option>
-                      ))}
-                    </select>
+              <form
+                onSubmit={handleSaleSubmit}
+                className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start"
+              >
+                {/* Left side: branch, notes, line items */}
+                <div className="min-w-0 space-y-5">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="sale-branch">Target Branch</Label>
+                      <Select
+                        id="sale-branch"
+                        value={selectedSaleBranchId}
+                        onChange={(e) => {
+                          setSaleBranchId(e.target.value);
+                          setSaleError(null);
+                        }}
+                      >
+                        {activeOnlyBranches.map((branch) => (
+                          <option key={branch.id} value={branch.id}>
+                            {branch.code} · {branch.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="sale-notes">Sale Notes (Optional)</Label>
+                      <Input
+                        id="sale-notes"
+                        maxLength={1000}
+                        placeholder="Optional receipt reference or counter note"
+                        value={saleNotes}
+                        onChange={(e) => setSaleNotes(e.target.value)}
+                      />
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sale-notes">Sale Notes (Optional)</Label>
-                    <Input
-                      id="sale-notes"
-                      maxLength={1000}
-                      placeholder="Optional receipt reference or counter note"
-                      value={saleNotes}
-                      onChange={(e) => setSaleNotes(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Line Items */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-foreground">
-                      Checkout Line Items
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleAddLine}
-                    >
-                      <Plus className="mr-1 size-3.5" aria-hidden="true" />
-                      Add Line
-                    </Button>
-                  </div>
-
+                  {/* Line Items */}
                   <div className="space-y-3">
-                    {resolvedLines.map((line, idx) => {
-                      const lineTotalPreview =
-                        line.product && line.parsedQty !== null
-                          ? calculateSalePreviewMinor([
-                              {
-                                unitPriceMinor: line.product.unitPriceMinor,
-                                quantity: line.parsedQty,
-                              },
-                            ])
-                          : null;
-                      const exceedsStock =
-                        line.parsedQty !== null &&
-                        line.parsedQty > line.availableInBranch;
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-foreground">
+                        Checkout Line Items
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleAddLine}
+                      >
+                        <Plus className="size-3.5" aria-hidden="true" />
+                        <span>Add Line</span>
+                      </Button>
+                    </div>
 
-                      return (
-                        <div
-                          key={line.key}
-                          className="rounded-lg border border-border bg-muted/20 p-3"
-                        >
-                          <div className="grid gap-3 md:grid-cols-12 md:items-end">
-                            <div className="space-y-1.5 md:col-span-6">
-                              <Label htmlFor={`sale-line-product-${line.key}`}>
-                                {idx === 0
-                                  ? "Product SKU"
-                                  : `Product SKU (Line ${idx + 1})`}
-                              </Label>
-                              <select
-                                id={`sale-line-product-${line.key}`}
-                                value={line.effectiveProductId}
-                                onChange={(e) =>
-                                  handleUpdateLine(line.key, {
-                                    productId: e.target.value,
-                                  })
-                                }
-                                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                              >
-                                {productOptions.map((product) => {
-                                  const available =
-                                    product.branchAvailableByBranchId[
-                                      selectedSaleBranchId
-                                    ] ?? 0;
-                                  const priceLabel = formatMinorUnits(
-                                    product.unitPriceMinor,
-                                    currencyMinorUnits,
-                                    currencyCode,
-                                  );
-                                  return (
-                                    <option key={product.id} value={product.id}>
-                                      {product.sku} · {product.name} — {priceLabel} (
-                                      {available} avail)
-                                    </option>
-                                  );
-                                })}
-                              </select>
-                            </div>
+                    <div className="space-y-3">
+                      {resolvedLines.map((line, idx) => {
+                        const lineTotalPreview =
+                          line.product && line.parsedQty !== null
+                            ? calculateSalePreviewMinor([
+                                {
+                                  unitPriceMinor: line.product.unitPriceMinor,
+                                  quantity: line.parsedQty,
+                                },
+                              ])
+                            : null;
+                        const exceedsStock =
+                          line.parsedQty !== null &&
+                          line.parsedQty > line.availableInBranch;
 
-                            <div className="space-y-1.5 md:col-span-3">
-                              <Label htmlFor={`sale-line-qty-${line.key}`}>
-                                {idx === 0
-                                  ? "Whole-Unit Quantity"
-                                  : `Whole-Unit Quantity (Line ${idx + 1})`}
-                              </Label>
-                              <Input
-                                id={`sale-line-qty-${line.key}`}
-                                required
-                                type="number"
-                                min={1}
-                                step={1}
-                                className="tabular-nums"
-                                value={line.quantity}
-                                onChange={(e) =>
-                                  handleUpdateLine(line.key, {
-                                    quantity: e.target.value,
-                                  })
-                                }
-                              />
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 md:col-span-3 md:justify-end">
-                              <span className="font-mono text-xs font-medium text-foreground tabular-nums">
-                                {lineTotalPreview !== null
-                                  ? formatMinorUnits(
-                                      lineTotalPreview,
+                        return (
+                          <div
+                            key={line.key}
+                            className="rounded-xl bg-raised/70 p-3.5 sm:p-4"
+                          >
+                            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_150px] sm:items-end">
+                              <div className="min-w-0 space-y-1.5">
+                                <Label htmlFor={`sale-line-product-${line.key}`}>
+                                  {idx === 0
+                                    ? "Product SKU"
+                                    : `Product SKU (Line ${idx + 1})`}
+                                </Label>
+                                <Select
+                                  id={`sale-line-product-${line.key}`}
+                                  value={line.effectiveProductId}
+                                  onChange={(e) =>
+                                    handleUpdateLine(line.key, {
+                                      productId: e.target.value,
+                                    })
+                                  }
+                                >
+                                  {productOptions.map((product) => {
+                                    const available =
+                                      product.branchAvailableByBranchId[
+                                        selectedSaleBranchId
+                                      ] ?? 0;
+                                    const priceLabel = formatMinorUnits(
+                                      product.unitPriceMinor,
                                       currencyMinorUnits,
                                       currencyCode,
-                                    )
-                                  : "—"}
-                              </span>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                disabled={lines.length <= 1}
-                                onClick={() => handleRemoveLine(line.key)}
-                              >
-                                <Trash2 className="mr-1 size-3.5" aria-hidden="true" />
-                                Remove Line
-                              </Button>
+                                    );
+                                    return (
+                                      <option key={product.id} value={product.id}>
+                                        {product.sku} · {product.name} — {priceLabel} (
+                                        {available} avail)
+                                      </option>
+                                    );
+                                  })}
+                                </Select>
+                              </div>
+
+                              <div className="min-w-0 space-y-1.5">
+                                <Label htmlFor={`sale-line-qty-${line.key}`}>
+                                  {idx === 0
+                                    ? "Whole-Unit Quantity"
+                                    : `Whole-Unit Quantity (Line ${idx + 1})`}
+                                </Label>
+                                <Input
+                                  id={`sale-line-qty-${line.key}`}
+                                  required
+                                  type="number"
+                                  min={1}
+                                  step={1}
+                                  className="ep-tabular"
+                                  value={line.quantity}
+                                  onChange={(e) =>
+                                    handleUpdateLine(line.key, {
+                                      quantity: e.target.value,
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2.5 text-xs">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span
+                                  className={
+                                    exceedsStock
+                                      ? "font-medium text-warning"
+                                      : "text-muted-foreground"
+                                  }
+                                >
+                                  Available in selected branch: {line.availableInBranch}{" "}
+                                  unit(s)
+                                  {exceedsStock
+                                    ? " — exceeds cached available stock (server enforces)"
+                                    : ""}
+                                </span>
+                                {line.product ? (
+                                  <span className="font-mono text-faint ep-tabular">
+                                    Unit:{" "}
+                                    {formatMinorUnits(
+                                      line.product.unitPriceMinor,
+                                      currencyMinorUnits,
+                                      currencyCode,
+                                    )}
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-sm font-medium text-foreground ep-tabular">
+                                  {lineTotalPreview !== null
+                                    ? formatMinorUnits(
+                                        lineTotalPreview,
+                                        currencyMinorUnits,
+                                        currencyCode,
+                                      )
+                                    : "—"}
+                                </span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={lines.length <= 1}
+                                  onClick={() => handleRemoveLine(line.key)}
+                                >
+                                  <Trash2 className="size-3.5" aria-hidden="true" />
+                                  <span>Remove Line</span>
+                                </Button>
+                              </div>
                             </div>
                           </div>
-
-                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span
-                              className={
-                                exceedsStock ? "text-amber-700" : "text-muted-foreground"
-                              }
-                            >
-                              Available in selected branch: {line.availableInBranch}{" "}
-                              unit(s)
-                              {exceedsStock
-                                ? " — exceeds cached available stock (server enforces)"
-                                : ""}
-                            </span>
-                            {line.product ? (
-                              <span className="font-mono text-muted-foreground tabular-nums">
-                                Unit price:{" "}
-                                {formatMinorUnits(
-                                  line.product.unitPriceMinor,
-                                  currencyMinorUnits,
-                                  currencyCode,
-                                )}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
-                {/* Subtotal Preview & Idempotency */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3">
-                  <div>
-                    <div className="text-sm font-medium text-foreground">
+                {/* Right side: Order Summary panel */}
+                <aside
+                  aria-label="Order summary"
+                  className="space-y-4 rounded-xl border border-border bg-raised/70 p-4"
+                >
+                  <div className="space-y-1 border-b border-rule pb-3">
+                    <div className="text-xs font-medium text-muted-foreground">
                       Estimated Subtotal
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      Calculated in minor units from current catalog prices
+                    <div className="font-mono text-2xl font-semibold tracking-tight text-foreground ep-tabular">
+                      {checkoutPreviewMinor !== null
+                        ? formatMinorUnits(
+                            checkoutPreviewMinor,
+                            currencyMinorUnits,
+                            currencyCode,
+                          )
+                        : "Invalid line quantity"}
                     </div>
+                    <p className="text-xs text-faint">
+                      Calculated in minor units from current catalog prices
+                    </p>
                   </div>
-                  <div className="font-mono text-lg font-semibold text-foreground tabular-nums">
-                    {checkoutPreviewMinor !== null
-                      ? formatMinorUnits(
-                          checkoutPreviewMinor,
-                          currencyMinorUnits,
-                          currencyCode,
-                        )
-                      : "Invalid line quantity"}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate font-mono">
+                      Idempotency:{" "}
+                      {saleIdemKey
+                        ? `${saleIdemKey.slice(0, 14)}...`
+                        : "Auto-generated on submit"}
+                    </span>
+                    <button
+                      type="button"
+                      className="shrink-0 font-medium text-brand underline-offset-4 hover:underline"
+                      onClick={() => setSaleIdemKey(generateClientKey())}
+                    >
+                      Rotate key
+                    </button>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="font-mono">
-                    Idempotency:{" "}
-                    {saleIdemKey
-                      ? `${saleIdemKey.slice(0, 18)}...`
-                      : "Auto-generated on submit"}
-                  </span>
-                  <button
-                    type="button"
-                    className="underline hover:text-foreground"
-                    onClick={() => setSaleIdemKey(generateClientKey())}
-                  >
-                    Rotate key
-                  </button>
-                </div>
+                  {saleError ? (
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-negative-border bg-negative-bg px-3 py-2 text-xs text-negative"
+                    >
+                      {saleError}
+                    </div>
+                  ) : null}
 
-                {saleError ? (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-                  >
-                    {saleError}
-                  </div>
-                ) : null}
-
-                <Button type="submit" disabled={isPending}>
-                  Complete Sale
-                </Button>
+                  <Button type="submit" className="w-full" disabled={isPending}>
+                    Complete Sale
+                  </Button>
+                </aside>
               </form>
             )}
           </CardContent>
@@ -941,14 +925,11 @@ export function SalesWorkspace({
 
       {/* Interactive Return Panel (returns:mutate & selected sale) */}
       {canMutateReturns && selectedReturnSale && eligibleReturnItems.length > 0 ? (
-        <Card className="border-primary/40">
+        <Card className="border-brand/35">
           <CardHeader>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  Process Return
-                </CardTitle>
+                <CardTitle>Process Return</CardTitle>
                 <CardDescription>
                   Original Sale{" "}
                   <span className="font-mono text-foreground">
@@ -979,11 +960,8 @@ export function SalesWorkspace({
                     condition: "RESTOCKABLE" as const,
                   };
                   return (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border border-border bg-muted/20 p-3"
-                    >
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div key={item.id} className="rounded-xl bg-raised/70 p-3.5 sm:p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                           <span className="font-mono font-medium text-foreground">
                             {item.sku}
@@ -992,7 +970,7 @@ export function SalesWorkspace({
                             · {item.productName}
                           </span>
                         </div>
-                        <div className="font-mono text-muted-foreground tabular-nums">
+                        <div className="font-mono text-muted-foreground ep-tabular">
                           Sold: {item.quantity} · Returned: {item.returnedQty} · Eligible:{" "}
                           <span className="font-semibold text-foreground">
                             {item.remainingEligibleQty}
@@ -1007,7 +985,7 @@ export function SalesWorkspace({
                       </div>
 
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1.5">
+                        <div className="min-w-0 space-y-1.5">
                           <Label htmlFor={`return-qty-${item.id}`}>
                             Return Quantity ({item.sku})
                           </Label>
@@ -1017,7 +995,7 @@ export function SalesWorkspace({
                             min={0}
                             max={item.remainingEligibleQty}
                             step={1}
-                            className="tabular-nums"
+                            className="ep-tabular"
                             value={draft.quantity}
                             onChange={(e) =>
                               handleUpdateReturnDraft(item.id, {
@@ -1027,11 +1005,11 @@ export function SalesWorkspace({
                           />
                         </div>
 
-                        <div className="space-y-1.5">
+                        <div className="min-w-0 space-y-1.5">
                           <Label htmlFor={`return-condition-${item.id}`}>
                             Condition ({item.sku})
                           </Label>
-                          <select
+                          <Select
                             id={`return-condition-${item.id}`}
                             value={draft.condition}
                             onChange={(e) =>
@@ -1039,7 +1017,6 @@ export function SalesWorkspace({
                                 condition: e.target.value as ReturnCondition,
                               })
                             }
-                            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                           >
                             <option value="RESTOCKABLE">
                               RESTOCKABLE (Restock to branch)
@@ -1047,7 +1024,7 @@ export function SalesWorkspace({
                             <option value="NON_RESTOCKABLE">
                               NON_RESTOCKABLE (Damaged / do not restock)
                             </option>
-                          </select>
+                          </Select>
                         </div>
                       </div>
                     </div>
@@ -1067,9 +1044,9 @@ export function SalesWorkspace({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-raised px-4 py-2.5 text-sm">
                 <span className="font-medium text-foreground">Estimated Refund</span>
-                <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+                <span className="font-mono text-base font-semibold text-foreground ep-tabular">
                   {returnPreviewMinor !== null
                     ? formatMinorUnits(
                         returnPreviewMinor,
@@ -1080,8 +1057,8 @@ export function SalesWorkspace({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule bg-raised/70 px-3 py-2 text-xs text-muted-foreground">
+                <span className="min-w-0 truncate font-mono">
                   Idempotency:{" "}
                   {returnIdemKey
                     ? `${returnIdemKey.slice(0, 18)}...`
@@ -1089,7 +1066,7 @@ export function SalesWorkspace({
                 </span>
                 <button
                   type="button"
-                  className="underline hover:text-foreground"
+                  className="shrink-0 font-medium text-brand underline-offset-4 hover:underline"
                   onClick={() => setReturnIdemKey(generateClientKey())}
                 >
                   Rotate key
@@ -1099,7 +1076,7 @@ export function SalesWorkspace({
               {returnError ? (
                 <div
                   role="alert"
-                  className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                  className="rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative"
                 >
                   {returnError}
                 </div>
@@ -1128,7 +1105,7 @@ export function SalesWorkspace({
       {/* Recent Sales Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Recent Sales</CardTitle>
+          <CardTitle>Recent Sales</CardTitle>
           <CardDescription>
             Showing {history.sales.length} of {history.totalSalesCount} sale(s) — Page{" "}
             {history.page} of {history.totalPages}
@@ -1136,116 +1113,112 @@ export function SalesWorkspace({
         </CardHeader>
         <CardContent>
           {history.sales.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-raised/50 p-8 text-center text-sm text-muted-foreground">
               No completed sales recorded in this branch scope yet.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[840px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                    <th className="py-2.5 pr-4 font-medium">Sale ID</th>
-                    <th className="py-2.5 pr-4 font-medium">Branch</th>
-                    <th className="py-2.5 pr-4 font-medium">Completed At</th>
-                    <th className="py-2.5 pr-4 font-medium">Cashier</th>
-                    <th className="py-2.5 pr-4 font-medium">Items</th>
-                    <th className="py-2.5 pr-4 font-medium">Total</th>
-                    {canMutateReturns ? (
-                      <th className="py-2.5 text-right font-medium">Actions</th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {history.sales.map((sale) => {
-                    const hasEligible = sale.items.some(
-                      (item) => item.remainingEligibleQty > 0,
-                    );
-                    return (
-                      <tr key={sale.id} className="align-top">
-                        <td className="py-3 pr-4 font-mono text-xs break-all text-foreground">
-                          {sale.id}
-                        </td>
-                        <td className="py-3 pr-4">
-                          <div className="font-mono text-xs font-medium">
-                            {sale.branchCode}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {sale.branchName}
-                          </div>
-                        </td>
-                        <td className="py-3 pr-4 font-mono text-xs whitespace-nowrap text-muted-foreground">
-                          {formatUtcTimestamp(sale.completedAt)}
-                        </td>
-                        <td className="py-3 pr-4 text-xs text-foreground">
-                          {sale.actorLabel}
-                        </td>
-                        <td className="py-3 pr-4">
-                          <div className="space-y-2">
-                            {sale.items.map((item) => (
-                              <div key={item.id} className="space-y-0.5 text-xs">
-                                <div className="font-medium text-foreground">
-                                  <span className="font-mono">{item.sku}</span> ·{" "}
-                                  {item.productName}
-                                </div>
-                                <div className="font-mono text-muted-foreground tabular-nums">
-                                  {item.quantity} ×{" "}
-                                  {formatMinorUnits(
-                                    item.unitPriceMinor,
-                                    sale.currencyMinorUnits,
-                                    sale.currencyCode,
-                                  )}{" "}
-                                  ={" "}
-                                  {formatMinorUnits(
-                                    item.lineTotalMinor,
-                                    sale.currencyMinorUnits,
-                                    sale.currencyCode,
-                                  )}
-                                </div>
-                                <div className="text-muted-foreground tabular-nums">
-                                  Returned: {item.returnedQty} · Eligible:{" "}
-                                  {item.remainingEligibleQty}
-                                </div>
+            <Table className="min-w-[840px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Sale ID</TableHead>
+                  <TableHead>Branch</TableHead>
+                  <TableHead>Completed at</TableHead>
+                  <TableHead>Cashier</TableHead>
+                  <TableHead>Items</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  {canMutateReturns ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {history.sales.map((sale) => {
+                  const hasEligible = sale.items.some(
+                    (item) => item.remainingEligibleQty > 0,
+                  );
+                  return (
+                    <TableRow key={sale.id}>
+                      <TableCell className="font-mono text-xs break-all text-foreground">
+                        {sale.id}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-mono text-xs font-medium text-foreground">
+                          {sale.branchCode}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {sale.branchName}
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                        {formatUtcTimestamp(sale.completedAt)}
+                      </TableCell>
+                      <TableCell className="text-xs text-foreground">
+                        {sale.actorLabel}
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-2">
+                          {sale.items.map((item) => (
+                            <div key={item.id} className="space-y-0.5 text-xs">
+                              <div className="font-medium text-foreground">
+                                <span className="font-mono">{item.sku}</span> ·{" "}
+                                {item.productName}
                               </div>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="py-3 pr-4 font-mono font-medium whitespace-nowrap tabular-nums">
-                          {formatMinorUnits(
-                            sale.totalMinor,
-                            sale.currencyMinorUnits,
-                            sale.currencyCode,
+                              <div className="font-mono text-muted-foreground ep-tabular">
+                                {item.quantity} ×{" "}
+                                {formatMinorUnits(
+                                  item.unitPriceMinor,
+                                  sale.currencyMinorUnits,
+                                  sale.currencyCode,
+                                )}{" "}
+                                ={" "}
+                                {formatMinorUnits(
+                                  item.lineTotalMinor,
+                                  sale.currencyMinorUnits,
+                                  sale.currencyCode,
+                                )}
+                              </div>
+                              <div className="text-muted-foreground ep-tabular">
+                                Returned: {item.returnedQty} · Eligible:{" "}
+                                {item.remainingEligibleQty}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-medium whitespace-nowrap ep-tabular">
+                        {formatMinorUnits(
+                          sale.totalMinor,
+                          sale.currencyMinorUnits,
+                          sale.currencyCode,
+                        )}
+                      </TableCell>
+                      {canMutateReturns ? (
+                        <TableCell className="text-right whitespace-nowrap">
+                          {hasEligible ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={
+                                selectedReturnSaleId === sale.id ? "secondary" : "outline"
+                              }
+                              onClick={() => openReturnPanel(sale)}
+                            >
+                              Process Return
+                            </Button>
+                          ) : (
+                            <Badge variant="outline">Fully Returned</Badge>
                           )}
-                        </td>
-                        {canMutateReturns ? (
-                          <td className="py-3 text-right whitespace-nowrap">
-                            {hasEligible ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={
-                                  selectedReturnSaleId === sale.id
-                                    ? "secondary"
-                                    : "outline"
-                                }
-                                onClick={() => openReturnPanel(sale)}
-                              >
-                                Process Return
-                              </Button>
-                            ) : (
-                              <Badge variant="outline">Fully Returned</Badge>
-                            )}
-                          </td>
-                        ) : null}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
 
           {history.totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+            <div className="mt-4 flex items-center justify-between border-t border-rule pt-4">
               <Button
                 type="button"
                 size="sm"
@@ -1255,7 +1228,7 @@ export function SalesWorkspace({
               >
                 Previous
               </Button>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground ep-tabular">
                 Page {history.page} of {history.totalPages}
               </span>
               <Button
@@ -1275,10 +1248,7 @@ export function SalesWorkspace({
       {/* Completed Returns History Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <History className="size-4" aria-hidden="true" />
-            Completed Returns History
-          </CardTitle>
+          <CardTitle>Completed Returns History</CardTitle>
           <CardDescription>
             Recent processed returns scoped to your authorized branches (up to 25 most
             recent records).
@@ -1286,91 +1256,91 @@ export function SalesWorkspace({
         </CardHeader>
         <CardContent>
           {history.returns.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-raised/50 p-6 text-center text-sm text-muted-foreground">
               No completed returns recorded in this branch scope yet.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[840px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                    <th className="py-2 pr-4 font-medium">When</th>
-                    <th className="py-2 pr-4 font-medium">Branch</th>
-                    <th className="py-2 pr-4 font-medium">Original Sale</th>
-                    <th className="py-2 pr-4 font-medium">Reason</th>
-                    <th className="py-2 pr-4 font-medium">Items</th>
-                    <th className="py-2 text-right font-medium">Refund Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {history.returns.map((ret) => (
-                    <tr key={ret.id} className="align-top">
-                      <td className="py-2.5 pr-4 font-mono text-xs whitespace-nowrap text-muted-foreground">
-                        {formatUtcTimestamp(ret.completedAt)}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <div className="font-mono text-xs font-medium">
-                          {ret.branchCode}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {ret.branchName}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono text-xs break-all text-foreground">
-                        <div>{ret.originalSaleId}</div>
-                        <div className="text-muted-foreground">
-                          Return: {ret.id.slice(0, 8)}...
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-4 text-xs">
-                        <div className="text-foreground">{ret.reason}</div>
-                        <div className="text-muted-foreground">{ret.actorLabel}</div>
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <div className="space-y-1.5">
-                          {ret.items.map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex flex-wrap items-center gap-2 text-xs"
-                            >
-                              <span className="font-mono font-medium">{item.sku}</span>
-                              <span className="text-muted-foreground">
-                                {item.productName} × {item.quantity} (
-                                <span className="font-mono tabular-nums">
-                                  {formatMinorUnits(
-                                    item.refundAmountMinor,
-                                    currencyMinorUnits,
-                                    currencyCode,
-                                  )}
-                                </span>
-                                )
+            <Table className="min-w-[840px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>When</TableHead>
+                  <TableHead>Branch</TableHead>
+                  <TableHead>Original sale</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>Items</TableHead>
+                  <TableHead className="text-right">Refund total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {history.returns.map((ret) => (
+                  <TableRow key={ret.id}>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {formatUtcTimestamp(ret.completedAt)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-mono text-xs font-medium text-foreground">
+                        {ret.branchCode}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {ret.branchName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs break-all text-foreground">
+                      <div>{ret.originalSaleId}</div>
+                      <div className="text-muted-foreground">
+                        Return: {ret.id.slice(0, 8)}...
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="text-foreground">{ret.reason}</div>
+                      <div className="text-muted-foreground">{ret.actorLabel}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1.5">
+                        {ret.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex flex-wrap items-center gap-2 text-xs"
+                          >
+                            <span className="font-mono font-medium text-foreground">
+                              {item.sku}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {item.productName} × {item.quantity} (
+                              <span className="font-mono ep-tabular">
+                                {formatMinorUnits(
+                                  item.refundAmountMinor,
+                                  currencyMinorUnits,
+                                  currencyCode,
+                                )}
                               </span>
-                              <Badge
-                                variant={
-                                  item.condition === "RESTOCKABLE"
-                                    ? "secondary"
-                                    : "destructive"
-                                }
-                                className="font-mono text-[11px]"
-                              >
-                                {item.condition}
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-2.5 text-right font-mono font-medium whitespace-nowrap tabular-nums">
-                        {formatMinorUnits(
-                          ret.totalRefundMinor,
-                          currencyMinorUnits,
-                          currencyCode,
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                              )
+                            </span>
+                            <Badge
+                              variant={
+                                item.condition === "RESTOCKABLE"
+                                  ? "positive"
+                                  : "destructive"
+                              }
+                              className="font-mono text-[11px]"
+                            >
+                              {item.condition}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-medium whitespace-nowrap ep-tabular">
+                      {formatMinorUnits(
+                        ret.totalRefundMinor,
+                        currencyMinorUnits,
+                        currencyCode,
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

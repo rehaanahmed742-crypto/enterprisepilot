@@ -1,12 +1,20 @@
+import Link from "next/link";
 import {
   RouteAccessDenied,
   WorkspaceAccessDenied,
 } from "@/components/auth/access-denied-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { requireRouteAccess } from "@/lib/auth/context";
 import { ROLE_LABELS, type UserRole } from "@/types/database";
 
@@ -19,6 +27,24 @@ interface ActivitySearchParams {
 
 function singleParam(val: string | string[] | undefined): string {
   return Array.isArray(val) ? (val[0] ?? "") : (val ?? "");
+}
+
+function formatAuditTimestamp(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }).format(date);
+  }
 }
 
 export default async function ActivityPage(
@@ -91,79 +117,118 @@ export default async function ActivityPage(
   }
 
   const branchCodes = new Map(access.context.eligibleBranches.map((b) => [b.id, b.code]));
+  const orgTimezone = access.context.organization.timezone;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Audit Activity
-        </h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Append-only audit history scoped to your organization and branch access.{" "}
-          {totalCount} entr{totalCount === 1 ? "y" : "ies"} visible.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Audit Activity
+          </h1>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Append-only audit history scoped to your organization and branch access in{" "}
+            <span className="font-mono text-xs text-foreground">{orgTimezone}</span>.
+          </p>
+        </div>
+        <Badge variant="outline" className="ep-tabular">
+          {totalCount} entr{totalCount === 1 ? "y" : "ies"} visible
+        </Badge>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Filter history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form method="get" className="flex flex-wrap items-end gap-2">
-            <div className="min-w-56 flex-1 space-y-1.5">
-              <Label htmlFor="audit-action-filter">Action Filter</Label>
-              <Input
-                id="audit-action-filter"
-                name="action"
-                defaultValue={actionFilter}
-                placeholder="e.g. proposal. or goods_receipt"
-              />
-            </div>
+      <section aria-label="Audit entries" className="space-y-4">
+        <form
+          method="get"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-raised/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <Label
+              htmlFor="audit-action-filter"
+              className="shrink-0 text-xs font-medium text-muted-foreground"
+            >
+              Action Filter
+            </Label>
+            <Input
+              id="audit-action-filter"
+              name="action"
+              defaultValue={actionFilter}
+              placeholder="e.g. proposal. or goods_receipt"
+              className="sm:max-w-sm"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="outline">
               Filter
             </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <section aria-label="Audit entries" className="space-y-2">
-        {entries.length === 0 ? (
-          <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-            No audit entries match this filter.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {entries.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm"
+            {actionFilter ? (
+              <Link
+                href="/activity"
+                className="inline-flex h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9"
               >
-                <span className="font-mono text-xs text-muted-foreground">
-                  {new Date(entry.created_at).toLocaleString()}
-                </span>
-                <Badge variant="outline">{entry.action}</Badge>
-                <span className="text-xs text-muted-foreground">
-                  {entry.entity_type} {entry.entity_id.slice(0, 8)}…
-                </span>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {entry.actor_id
-                    ? (actorMap.get(entry.actor_id) ?? entry.actor_id.slice(0, 8))
-                    : "system"}{" "}
-                  · {ROLE_LABELS[entry.actor_role as UserRole] ?? entry.actor_role}
-                  {entry.branch_id
-                    ? ` · ${branchCodes.get(entry.branch_id) ?? "branch"}`
-                    : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
+                Clear
+              </Link>
+            ) : null}
+          </div>
+        </form>
+
+        {entries.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-raised/40 px-4 py-10 text-center text-sm text-muted-foreground">
+            No audit entries match this filter.
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-border bg-surface px-4">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Timestamp</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>Entity</TableHead>
+                  <TableHead>Actor &amp; Scope</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {entries.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {formatAuditTimestamp(entry.created_at, orgTimezone)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge variant="outline" className="font-mono">
+                        {entry.action}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <span className="text-sm text-foreground">{entry.entity_type}</span>{" "}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {entry.entity_id.slice(0, 8)}…
+                      </span>
+                    </TableCell>
+                    <TableCell className="min-w-48">
+                      <span className="block text-sm font-medium text-foreground">
+                        {entry.actor_id
+                          ? (actorMap.get(entry.actor_id) ?? entry.actor_id.slice(0, 8))
+                          : "System"}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {ROLE_LABELS[entry.actor_role as UserRole] ?? entry.actor_role}
+                        {entry.branch_id
+                          ? ` · ${branchCodes.get(entry.branch_id) ?? "branch"}`
+                          : ""}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
 
         {totalPages > 1 ? (
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm">
             <a
-              className="inline-flex h-8 items-center rounded-md border border-input px-3 text-xs aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="inline-flex h-9 items-center rounded-lg border border-input bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-[#b9c3ce] hover:bg-raised aria-disabled:pointer-events-none aria-disabled:opacity-45 sm:h-8"
               aria-disabled={page <= 1}
+              tabIndex={page <= 1 ? -1 : undefined}
               href={`/activity?${new URLSearchParams({
                 ...(actionFilter ? { action: actionFilter } : {}),
                 page: String(Math.max(1, page - 1)),
@@ -171,12 +236,13 @@ export default async function ActivityPage(
             >
               Previous
             </a>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground ep-tabular">
               Page {page} of {totalPages}
             </span>
             <a
-              className="inline-flex h-8 items-center rounded-md border border-input px-3 text-xs aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="inline-flex h-9 items-center rounded-lg border border-input bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-[#b9c3ce] hover:bg-raised aria-disabled:pointer-events-none aria-disabled:opacity-45 sm:h-8"
               aria-disabled={page >= totalPages}
+              tabIndex={page >= totalPages ? -1 : undefined}
               href={`/activity?${new URLSearchParams({
                 ...(actionFilter ? { action: actionFilter } : {}),
                 page: String(Math.min(totalPages, page + 1)),

@@ -2,18 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Archive,
-  ArrowDownUp,
-  CheckCircle2,
-  Package,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  Truck,
-  TriangleAlert,
-} from "lucide-react";
+import { Archive, ArrowDownUp, Pencil, RotateCcw, Search } from "lucide-react";
 import { adjustStockAction, upsertProductAction } from "@/app/actions/inventory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +15,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatMinorDecimal, formatMinorUnits, parseMajorToMinor } from "@/lib/money";
 import type {
   InventoryCatalogResult,
@@ -122,6 +120,14 @@ export function InventoryWorkspace({
     () => authorizedBranches.filter((b) => b.isActive),
     [authorizedBranches],
   );
+  const branchScopeSummary = React.useMemo(() => {
+    if (activeBranchId === "all") {
+      return `${activeOnlyBranches.length} authorized branches`;
+    }
+    const active = authorizedBranches.find((b) => b.id === activeBranchId);
+    return active ? `Scoped to ${active.code} · ${active.name}` : "Scoped branch";
+  }, [activeBranchId, activeOnlyBranches.length, authorizedBranches]);
+
   const defaultBranchId =
     activeBranchId !== "all" && activeOnlyBranches.some((b) => b.id === activeBranchId)
       ? activeBranchId
@@ -355,205 +361,175 @@ export function InventoryWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Inventory &amp; Catalog Control
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Organization-unique SKUs, authorized branch stock balances, receiving,
-            controlled adjustments, and append-only ledger history.
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Inventory &amp; Catalog Control
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {branchScopeSummary} · Organization-unique SKUs, authorized branch stock
+          balances, receiving, controlled adjustments, and append-only ledger history.
+        </p>
+      </header>
+
+      {/* Unified KPI strip */}
+      <section
+        aria-label="Inventory summary"
+        className="grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 sm:max-lg:[&>*:nth-child(3)]:border-l-0 sm:max-lg:[&>*:nth-child(n+3)]:border-t"
+      >
+        <div className="px-5 py-4">
+          <p className="text-xs font-medium text-muted-foreground">Active SKUs</p>
+          <p className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-foreground ep-tabular">
+            {catalog.summary.activeSkuCount}
+          </p>
+          <p className="mt-1 text-xs text-faint">
+            {catalog.summary.archivedSkuCount} archived (history preserved)
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">
-            {activeBranchId === "all"
-              ? `Viewing ${authorizedBranches.filter((b) => b.isActive).length} authorized branches`
-              : (() => {
-                  const active = authorizedBranches.find((b) => b.id === activeBranchId);
-                  return active
-                    ? `Scoped to ${active.code} · ${active.name}`
-                    : "Scoped branch";
-                })()}
-          </Badge>
-          {canManageCatalog ? (
-            <Badge variant="secondary">Catalog Write Enabled</Badge>
-          ) : null}
-          {canAdjustStock ? <Badge variant="secondary">Stock Write Enabled</Badge> : null}
-        </div>
-      </div>
 
-      {/* Deterministic KPI summary */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Package className="size-3.5" aria-hidden="true" />
-              Active SKUs
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {catalog.summary.activeSkuCount}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {catalog.summary.archivedSkuCount} archived (history preserved)
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5" aria-hidden="true" />
-              Available On Hand
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {catalog.summary.totalAvailableQty}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
+        <div className="px-5 py-4">
+          <p className="text-xs font-medium text-muted-foreground">Available On Hand</p>
+          <p className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-foreground ep-tabular">
+            {catalog.summary.totalAvailableQty}
+          </p>
+          <p className="mt-1 text-xs text-faint">
             Sellable whole units in current branch scope
-          </CardContent>
-        </Card>
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Truck className="size-3.5" aria-hidden="true" />
-              Stock In Transit
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {catalog.summary.totalInTransitQty}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
+        <div className="px-5 py-4">
+          <p className="text-xs font-medium text-muted-foreground">Stock In Transit</p>
+          <p className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-foreground ep-tabular">
+            {catalog.summary.totalInTransitQty}
+          </p>
+          <p className="mt-1 text-xs text-faint">
             Tracked separately until transfer receipt
-          </CardContent>
-        </Card>
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <TriangleAlert className="size-3.5" aria-hidden="true" />
-              Low-Stock Alerts
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {catalog.summary.lowStockSkuCount}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Active SKUs at or below reorder threshold
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <form
-            className="grid gap-3 md:grid-cols-12 md:items-end"
-            onSubmit={(e) => {
-              e.preventDefault();
-              pushFilters({ page: 1 });
-            }}
+        <div className="px-5 py-4">
+          <p className="text-xs font-medium text-muted-foreground">Low-Stock Alerts</p>
+          <p
+            className={
+              catalog.summary.lowStockSkuCount > 0
+                ? "mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-warning ep-tabular"
+                : "mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-foreground ep-tabular"
+            }
           >
-            <div className="space-y-1.5 md:col-span-4">
-              <Label htmlFor="inventory-search">Search SKU, Name, or Category</Label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="inventory-search"
-                  className="pl-8"
-                  placeholder="e.g. SKU-ESP-001 or Coffee"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                />
-              </div>
-            </div>
+            {catalog.summary.lowStockSkuCount}
+          </p>
+          <p className="mt-1 text-xs text-faint">
+            Active SKUs at or below reorder threshold
+          </p>
+        </div>
+      </section>
 
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="inventory-category">Filter Category</Label>
-              <select
-                id="inventory-category"
-                value={categoryInput}
-                onChange={(e) => {
-                  setCategoryInput(e.target.value);
-                  pushFilters({ category: e.target.value, page: 1 });
-                }}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <option value="">All categories</option>
-                {catalog.categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="inventory-status">Catalog Status</Label>
-              <select
-                id="inventory-status"
-                value={statusInput}
-                onChange={(e) => {
-                  const val = e.target.value as "active" | "archived" | "all";
-                  setStatusInput(val);
-                  pushFilters({ status: val, page: 1 });
-                }}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <option value="active">Active SKUs</option>
-                <option value="archived">Archived SKUs</option>
-                <option value="all">All SKUs</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2 pb-1.5 md:col-span-2">
-              <input
-                id="inventory-low-stock"
-                type="checkbox"
-                checked={lowStockInput}
-                onChange={(e) => {
-                  setLowStockInput(e.target.checked);
-                  pushFilters({ lowStock: e.target.checked, page: 1 });
-                }}
-                className="size-4 accent-primary"
+      {/* Inline filter toolbar */}
+      <section
+        aria-label="Catalog filters"
+        className="rounded-xl border border-border bg-raised/70 p-4"
+      >
+        <form
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            pushFilters({ page: 1 });
+          }}
+        >
+          <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-3 xl:col-span-4">
+            <Label htmlFor="inventory-search">Search SKU, Name, or Category</Label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
+                aria-hidden="true"
               />
-              <Label htmlFor="inventory-low-stock" className="cursor-pointer font-normal">
-                Low-stock only
-              </Label>
+              <Input
+                id="inventory-search"
+                className="pl-9"
+                placeholder="e.g. SKU-ESP-001 or Coffee"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
             </div>
+          </div>
 
-            <div className="flex gap-2 md:col-span-2">
-              <Button type="submit" className="flex-1" variant="secondary">
-                Filter
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setSearchInput("");
-                  setCategoryInput("");
-                  setStatusInput("active");
-                  setLowStockInput(false);
-                  router.push("/inventory");
-                }}
-              >
-                Reset
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="min-w-0 space-y-1.5 lg:col-span-2">
+            <Label htmlFor="inventory-category">Filter Category</Label>
+            <Select
+              id="inventory-category"
+              value={categoryInput}
+              onChange={(e) => {
+                setCategoryInput(e.target.value);
+                pushFilters({ category: e.target.value, page: 1 });
+              }}
+            >
+              <option value="">All categories</option>
+              {catalog.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-      {/* Catalog & Branch Stock Table */}
+          <div className="min-w-0 space-y-1.5 lg:col-span-2">
+            <Label htmlFor="inventory-status">Catalog Status</Label>
+            <Select
+              id="inventory-status"
+              value={statusInput}
+              onChange={(e) => {
+                const val = e.target.value as "active" | "archived" | "all";
+                setStatusInput(val);
+                pushFilters({ status: val, page: 1 });
+              }}
+            >
+              <option value="active">Active SKUs</option>
+              <option value="archived">Archived SKUs</option>
+              <option value="all">All SKUs</option>
+            </Select>
+          </div>
+
+          <div className="flex h-11 items-center gap-2 sm:h-9 lg:col-span-2">
+            <input
+              id="inventory-low-stock"
+              type="checkbox"
+              checked={lowStockInput}
+              onChange={(e) => {
+                setLowStockInput(e.target.checked);
+                pushFilters({ lowStock: e.target.checked, page: 1 });
+              }}
+              className="size-4 accent-brand"
+            />
+            <Label htmlFor="inventory-low-stock" className="cursor-pointer font-normal">
+              Low-stock only
+            </Label>
+          </div>
+
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-2">
+            <Button type="submit" className="flex-1" variant="secondary">
+              Filter
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setSearchInput("");
+                setCategoryInput("");
+                setStatusInput("active");
+                setLowStockInput(false);
+                router.push("/inventory");
+              }}
+            >
+              Reset
+            </Button>
+          </div>
+        </form>
+      </section>
+
+      {/* Catalog & Branch Stock Table (table #1) */}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base">Catalog &amp; Branch Stock</CardTitle>
+            <CardTitle>Catalog &amp; Branch Stock</CardTitle>
             <CardDescription>
               Showing {catalog.items.length} of {catalog.totalCount} SKU(s) — Page{" "}
               {catalog.page} of {catalog.totalPages}
@@ -562,153 +538,142 @@ export function InventoryWorkspace({
         </CardHeader>
         <CardContent>
           {catalog.items.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-raised/50 p-8 text-center text-sm text-muted-foreground">
               No products match the active filters.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                    <th className="py-2.5 pr-4 font-medium">SKU / Product</th>
-                    <th className="py-2.5 pr-4 font-medium">Unit Price</th>
-                    <th className="py-2.5 pr-4 font-medium">Threshold</th>
-                    <th className="py-2.5 pr-4 font-medium">
-                      Authorized Branch Balances
-                    </th>
-                    <th className="py-2.5 pr-4 font-medium">Scope Totals</th>
-                    <th className="py-2.5 pr-4 font-medium">Status</th>
-                    {canManageCatalog || canAdjustStock ? (
-                      <th className="py-2.5 text-right font-medium">Actions</th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {catalog.items.map((product) => (
-                    <tr key={product.id} className="align-top">
-                      <td className="py-3 pr-4">
-                        <div className="font-mono text-xs font-medium text-foreground">
-                          {product.sku}
+            <Table className="min-w-[780px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>SKU / Product</TableHead>
+                  <TableHead className="text-right">Unit price</TableHead>
+                  <TableHead className="text-right">Threshold</TableHead>
+                  <TableHead>Authorized branch balances</TableHead>
+                  <TableHead className="text-right">Scope totals</TableHead>
+                  <TableHead>Status</TableHead>
+                  {canManageCatalog || canAdjustStock ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {catalog.items.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell>
+                      <div className="font-mono text-xs font-medium text-foreground">
+                        {product.sku}
+                      </div>
+                      <div className="font-medium text-foreground">{product.name}</div>
+                      {product.category ? (
+                        <div className="text-xs text-muted-foreground">
+                          {product.category}
                         </div>
-                        <div className="font-medium text-foreground">{product.name}</div>
-                        {product.category ? (
-                          <div className="text-xs text-muted-foreground">
-                            {product.category}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="py-3 pr-4 font-mono tabular-nums whitespace-nowrap">
-                        {formatMinorUnits(
-                          product.unitPriceMinor,
-                          currencyMinorUnits,
-                          currencyCode,
-                        )}
-                      </td>
-                      <td className="py-3 pr-4 tabular-nums">
-                        {product.reorderThreshold} units
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          {product.branchBalances.map((bal) => (
-                            <Badge
-                              key={bal.branchId}
-                              variant={bal.isLowStock ? "destructive" : "outline"}
-                              className="font-mono text-xs tabular-nums"
-                            >
-                              {bal.branchCode}: {bal.availableQty}
-                              {bal.inTransitQty > 0
-                                ? ` (+${bal.inTransitQty} transit)`
-                                : ""}
-                            </Badge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 font-mono tabular-nums whitespace-nowrap">
-                        <div>{product.totalAvailableQty} avail</div>
-                        {product.totalInTransitQty > 0 ? (
-                          <div className="text-xs text-muted-foreground">
-                            {product.totalInTransitQty} in transit
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex flex-col gap-1">
-                          <Badge variant={product.isActive ? "secondary" : "outline"}>
-                            {product.isActive ? `Active v${product.version}` : "Archived"}
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-right font-mono whitespace-nowrap ep-tabular">
+                      {formatMinorUnits(
+                        product.unitPriceMinor,
+                        currencyMinorUnits,
+                        currencyCode,
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap text-muted-foreground ep-tabular">
+                      {product.reorderThreshold} units
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1.5">
+                        {product.branchBalances.map((bal) => (
+                          <Badge
+                            key={bal.branchId}
+                            variant={bal.isLowStock ? "destructive" : "outline"}
+                            className="font-mono text-xs ep-tabular"
+                          >
+                            {bal.branchCode}: {bal.availableQty}
+                            {bal.inTransitQty > 0
+                              ? ` (+${bal.inTransitQty} transit)`
+                              : ""}
                           </Badge>
-                          {product.isLowStock && product.isActive ? (
-                            <Badge variant="destructive">Low Stock</Badge>
-                          ) : null}
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono whitespace-nowrap ep-tabular">
+                      <div className="font-medium text-foreground">
+                        {product.totalAvailableQty} avail
+                      </div>
+                      {product.totalInTransitQty > 0 ? (
+                        <div className="text-xs text-muted-foreground">
+                          {product.totalInTransitQty} in transit
                         </div>
-                      </td>
-                      {canManageCatalog || canAdjustStock ? (
-                        <td className="py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            {canAdjustStock && product.isActive ? (
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge variant={product.isActive ? "positive" : "outline"}>
+                          {product.isActive ? "Active" : "Archived"}
+                        </Badge>
+                        {product.isLowStock && product.isActive ? (
+                          <Badge variant="destructive">Low Stock</Badge>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    {canManageCatalog || canAdjustStock ? (
+                      <TableCell className="text-right whitespace-nowrap">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          {canAdjustStock && product.isActive ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => prefillAdjustmentForProduct(product.id)}
+                            >
+                              <ArrowDownUp className="size-3.5" aria-hidden="true" />
+                              <span>Stock</span>
+                            </Button>
+                          ) : null}
+                          {canManageCatalog ? (
+                            <>
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
-                                onClick={() => prefillAdjustmentForProduct(product.id)}
+                                variant="ghost"
+                                onClick={() => startEditProduct(product)}
                               >
-                                <ArrowDownUp
-                                  className="mr-1 size-3.5"
-                                  aria-hidden="true"
-                                />
-                                Stock
+                                <Pencil className="size-3.5" aria-hidden="true" />
+                                <span>Edit</span>
                               </Button>
-                            ) : null}
-                            {canManageCatalog ? (
-                              <>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => startEditProduct(product)}
-                                >
-                                  <Pencil className="mr-1 size-3.5" aria-hidden="true" />
-                                  Edit
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  disabled={isPending}
-                                  onClick={() => handleQuickArchiveToggle(product)}
-                                >
-                                  {product.isActive ? (
-                                    <>
-                                      <Archive
-                                        className="mr-1 size-3.5"
-                                        aria-hidden="true"
-                                      />
-                                      Archive
-                                    </>
-                                  ) : (
-                                    <>
-                                      <RotateCcw
-                                        className="mr-1 size-3.5"
-                                        aria-hidden="true"
-                                      />
-                                      Restore
-                                    </>
-                                  )}
-                                </Button>
-                              </>
-                            ) : null}
-                          </div>
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={isPending}
+                                onClick={() => handleQuickArchiveToggle(product)}
+                              >
+                                {product.isActive ? (
+                                  <>
+                                    <Archive className="size-3.5" aria-hidden="true" />
+                                    <span>Archive</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                                    <span>Restore</span>
+                                  </>
+                                )}
+                              </Button>
+                            </>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
 
           {/* Pagination */}
           {catalog.totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+            <div className="mt-4 flex items-center justify-between border-t border-rule pt-4">
               <Button
                 type="button"
                 size="sm"
@@ -718,7 +683,7 @@ export function InventoryWorkspace({
               >
                 Previous
               </Button>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground ep-tabular">
                 Page {catalog.page} of {catalog.totalPages}
               </span>
               <Button
@@ -737,14 +702,19 @@ export function InventoryWorkspace({
 
       {/* Role-gated Operations: Catalog Upsert & Stock Adjustment */}
       {canManageCatalog || canAdjustStock ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div
+          className={
+            canManageCatalog && canAdjustStock
+              ? "grid gap-6 lg:grid-cols-2"
+              : "grid gap-6"
+          }
+        >
           {canManageCatalog ? (
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <Plus className="size-4" aria-hidden="true" />
+                    <CardTitle>
                       {editingProductId
                         ? `Edit Product (v${editingVersion})`
                         : "Create Catalog SKU"}
@@ -769,7 +739,7 @@ export function InventoryWorkspace({
               <CardContent>
                 <form onSubmit={handleCatalogSubmit} className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <Label htmlFor="product-sku">SKU</Label>
                       <Input
                         id="product-sku"
@@ -779,7 +749,7 @@ export function InventoryWorkspace({
                         onChange={(e) => setSku(e.target.value)}
                       />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <Label htmlFor="product-category">Product Category</Label>
                       <Input
                         id="product-category"
@@ -812,7 +782,7 @@ export function InventoryWorkspace({
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <Label htmlFor="product-price">Unit Price ({currencyCode})</Label>
                       <Input
                         id="product-price"
@@ -821,13 +791,13 @@ export function InventoryWorkspace({
                         value={priceText}
                         onChange={(e) => setPriceText(e.target.value)}
                       />
-                      <p className="text-xs text-muted-foreground tabular-nums">
+                      <p className="text-xs text-muted-foreground ep-tabular">
                         {parsedPricePreview !== null
                           ? `Stored as ${parsedPricePreview} minor units`
                           : "Invalid monetary amount"}
                       </p>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <Label htmlFor="product-threshold">
                         Low-Stock Reorder Threshold
                       </Label>
@@ -849,7 +819,7 @@ export function InventoryWorkspace({
                       type="checkbox"
                       checked={productActive}
                       onChange={(e) => setProductActive(e.target.checked)}
-                      className="size-4 accent-primary"
+                      className="size-4 accent-brand"
                     />
                     <Label
                       htmlFor="product-active"
@@ -864,8 +834,8 @@ export function InventoryWorkspace({
                       role="status"
                       className={
                         catalogFeedback.type === "ok"
-                          ? "rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"
-                          : "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                          ? "rounded-lg border border-positive-border bg-positive-bg px-3.5 py-2.5 text-xs text-positive"
+                          : "rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative"
                       }
                     >
                       {catalogFeedback.text}
@@ -883,10 +853,7 @@ export function InventoryWorkspace({
           {canAdjustStock ? (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <ArrowDownUp className="size-4" aria-hidden="true" />
-                  Receive &amp; Adjust Branch Stock
-                </CardTitle>
+                <CardTitle>Receive &amp; Adjust Branch Stock</CardTitle>
                 <CardDescription>
                   Every adjustment writes an immutable ledger entry and updates available
                   balance in one transaction.
@@ -901,43 +868,41 @@ export function InventoryWorkspace({
                 ) : (
                   <form onSubmit={handleAdjustSubmit} className="space-y-4">
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
+                      <div className="min-w-0 space-y-1.5">
                         <Label htmlFor="adjust-branch">Target Branch</Label>
-                        <select
+                        <Select
                           id="adjust-branch"
                           value={selectedAdjBranchId}
                           onChange={(e) => setAdjBranchId(e.target.value)}
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {activeOnlyBranches.map((branch) => (
                             <option key={branch.id} value={branch.id}>
                               {branch.code} · {branch.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="min-w-0 space-y-1.5">
                         <Label htmlFor="adjust-product">Active Product SKU</Label>
-                        <select
+                        <Select
                           id="adjust-product"
                           value={selectedAdjProductId}
                           onChange={(e) => setAdjProductId(e.target.value)}
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {allActiveProducts.map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.sku} · {p.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
+                      <div className="min-w-0 space-y-1.5">
                         <Label htmlFor="adjust-reason">Adjustment Reason</Label>
-                        <select
+                        <Select
                           id="adjust-reason"
                           value={adjReason}
                           onChange={(e) => {
@@ -955,17 +920,16 @@ export function InventoryWorkspace({
                               setAdjDelta(String(Math.abs(Number(adjDelta))));
                             }
                           }}
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {STOCK_REASON_CODES.map((code) => (
                             <option key={code} value={code}>
                               {REASON_LABELS[code]}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="min-w-0 space-y-1.5">
                         <Label htmlFor="adjust-delta">Whole-Unit Quantity Delta</Label>
                         <Input
                           id="adjust-delta"
@@ -1002,13 +966,13 @@ export function InventoryWorkspace({
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="font-mono">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule bg-raised/70 px-3 py-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate font-mono">
                         Idempotency: {adjIdemKey.slice(0, 18)}...
                       </span>
                       <button
                         type="button"
-                        className="underline hover:text-foreground"
+                        className="shrink-0 font-medium text-brand underline-offset-4 hover:underline"
                         onClick={() => setAdjIdemKey(generateClientKey())}
                       >
                         Rotate key
@@ -1020,8 +984,8 @@ export function InventoryWorkspace({
                         role="status"
                         className={
                           stockFeedback.type === "ok"
-                            ? "rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"
-                            : "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                            ? "rounded-lg border border-positive-border bg-positive-bg px-3.5 py-2.5 text-xs text-positive"
+                            : "rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative"
                         }
                       >
                         {stockFeedback.text}
@@ -1039,10 +1003,10 @@ export function InventoryWorkspace({
         </div>
       ) : null}
 
-      {/* Append-Only Stock Movement History */}
+      {/* Append-Only Stock Movement History (table #2) */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Recent Stock Movement Ledger</CardTitle>
+          <CardTitle>Recent Stock Movement Ledger</CardTitle>
           <CardDescription>
             Append-only movement history scoped to your authorized branches (
             {movements.totalCount} total entries).
@@ -1050,92 +1014,92 @@ export function InventoryWorkspace({
         </CardHeader>
         <CardContent>
           {movements.items.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-raised/50 p-6 text-center text-sm text-muted-foreground">
               No stock ledger movements recorded in this branch scope yet.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                    <th className="py-2 pr-4 font-medium">When</th>
-                    <th className="py-2 pr-4 font-medium">Branch</th>
-                    <th className="py-2 pr-4 font-medium">SKU</th>
-                    <th className="py-2 pr-4 font-medium">Reason / Source</th>
-                    <th className="py-2 pr-4 font-medium">Avail Delta</th>
-                    <th className="py-2 pr-4 font-medium">Transit Delta</th>
-                    <th className="py-2 pr-4 font-medium">Notes &amp; Actor</th>
+            <Table className="min-w-[760px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>When</TableHead>
+                  <TableHead>Branch</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Reason / Source</TableHead>
+                  <TableHead className="text-right">Avail delta</TableHead>
+                  <TableHead className="text-right">Transit delta</TableHead>
+                  <TableHead>Notes &amp; actor</TableHead>
+                  {canAdjustStock ? (
+                    <TableHead className="text-right">Correct</TableHead>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {movements.items.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {entry.createdAt.slice(0, 19).replace("T", " ")} UTC
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
+                      {entry.branchCode}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-mono text-xs font-medium text-foreground">
+                        {entry.sku}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {entry.productName}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono text-xs">
+                        {entry.reasonCode}
+                      </Badge>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {entry.sourceType}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-medium whitespace-nowrap ep-tabular">
+                      <span
+                        className={
+                          entry.availableDelta > 0
+                            ? "text-positive"
+                            : entry.availableDelta < 0
+                              ? "text-warning"
+                              : "text-muted-foreground"
+                        }
+                      >
+                        {entry.availableDelta > 0
+                          ? `+${entry.availableDelta}`
+                          : entry.availableDelta}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right font-mono whitespace-nowrap text-muted-foreground ep-tabular">
+                      {entry.inTransitDelta > 0
+                        ? `+${entry.inTransitDelta}`
+                        : entry.inTransitDelta}
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="text-foreground">{entry.notes ?? "—"}</div>
+                      <div className="text-muted-foreground">{entry.actorLabel}</div>
+                    </TableCell>
                     {canAdjustStock ? (
-                      <th className="py-2 text-right font-medium">Correct</th>
+                      <TableCell className="text-right whitespace-nowrap">
+                        {entry.availableDelta !== 0 ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => prefillReversal(entry)}
+                          >
+                            Reverse
+                          </Button>
+                        ) : null}
+                      </TableCell>
                     ) : null}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {movements.items.map((entry) => (
-                    <tr key={entry.id} className="align-top">
-                      <td className="py-2.5 pr-4 font-mono text-xs whitespace-nowrap text-muted-foreground">
-                        {entry.createdAt.slice(0, 19).replace("T", " ")} UTC
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono text-xs">
-                        {entry.branchCode}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <div className="font-mono text-xs font-medium">{entry.sku}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {entry.productName}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {entry.reasonCode}
-                        </Badge>
-                        <div className="mt-0.5 text-xs text-muted-foreground">
-                          {entry.sourceType}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono font-medium tabular-nums">
-                        <span
-                          className={
-                            entry.availableDelta > 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : entry.availableDelta < 0
-                                ? "text-amber-700 dark:text-amber-400"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {entry.availableDelta > 0
-                            ? `+${entry.availableDelta}`
-                            : entry.availableDelta}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono tabular-nums text-muted-foreground">
-                        {entry.inTransitDelta > 0
-                          ? `+${entry.inTransitDelta}`
-                          : entry.inTransitDelta}
-                      </td>
-                      <td className="py-2.5 pr-4 text-xs">
-                        <div>{entry.notes ?? "—"}</div>
-                        <div className="text-muted-foreground">{entry.actorLabel}</div>
-                      </td>
-                      {canAdjustStock ? (
-                        <td className="py-2.5 text-right whitespace-nowrap">
-                          {entry.availableDelta !== 0 ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => prefillReversal(entry)}
-                            >
-                              Reverse
-                            </Button>
-                          ) : null}
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

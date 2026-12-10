@@ -70,7 +70,7 @@ export default async function ApprovalsPage(
   });
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Approvals &amp; Proposals
@@ -87,6 +87,7 @@ export default async function ApprovalsPage(
         canActPo={canActPo}
         initialExecutionIdempotencyKey={randomUUID()}
         statusFilter={statusFilter}
+        timezone={ctx.organization.timezone}
       />
     </div>
   );

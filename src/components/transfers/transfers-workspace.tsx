@@ -34,6 +34,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   normalizeTransferDraftLines,
   type TransferProductOption,
@@ -42,7 +51,6 @@ import {
 } from "@/lib/services/transfers";
 import { cn } from "@/lib/utils";
 import {
-  ROLE_LABELS,
   TRANSFER_STATUSES,
   type ActionResult,
   type BranchSummary,
@@ -131,35 +139,23 @@ function buildTransfersHref(status: TransferStatus | "ALL", page: number): strin
   return qs ? `/transfers?${qs}` : "/transfers";
 }
 
-function getStatusBadgeProps(status: TransferStatus): {
-  variant: "default" | "secondary" | "destructive" | "outline";
-  className?: string;
-} {
+function getStatusBadgeVariant(
+  status: TransferStatus,
+): "default" | "warning" | "info" | "positive" | "destructive" | "outline" {
   switch (status) {
     case "DRAFT":
-      return { variant: "outline" };
+      return "outline";
     case "REQUESTED":
-      return {
-        variant: "secondary",
-        className:
-          "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200",
-      };
+      return "warning";
     case "APPROVED":
-      return {
-        variant: "secondary",
-        className: "border-sky-500/30 bg-sky-500/10 text-sky-900 dark:text-sky-200",
-      };
+      return "info";
     case "DISPATCHED":
-      return { variant: "default" };
+      return "default";
     case "RECEIVED":
-      return {
-        variant: "secondary",
-        className:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
-      };
+      return "positive";
     case "REJECTED":
     case "CANCELLED":
-      return { variant: "destructive" };
+      return "destructive";
   }
 }
 
@@ -575,51 +571,44 @@ export function TransfersWorkspace({
     router.push(buildTransfersHref(statusFilter, nextPage));
   }
 
+  const branchScopeSummary =
+    activeBranchId === "all"
+      ? `Viewing all ${allOrgBranches.length} organization branches.`
+      : (() => {
+          const active = branchMap.get(activeBranchId);
+          return active ? `Scoped to ${active.code} · ${active.name}.` : "Scoped branch.";
+        })();
+
   return (
     <div className="min-w-0 space-y-6">
-      {/* Header & Role Badges */}
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Inter-Branch Transfers
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Full-quantity inter-branch stock requests, four-eyes approvals, dispatch, and
-            receipt.
+            receipt. {branchScopeSummary}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">
-            {activeBranchId === "all"
-              ? `Viewing ${allOrgBranches.length} org branches`
-              : (() => {
-                  const active = branchMap.get(activeBranchId);
-                  return active
-                    ? `Scoped to ${active.code} · ${active.name}`
-                    : "Scoped branch";
-                })()}
-          </Badge>
-          <Badge variant="secondary">{ROLE_LABELS[role]}</Badge>
-          {role === "read_only_analyst" ? (
-            <Badge variant="outline">Read-Only</Badge>
-          ) : null}
-        </div>
+        {role === "read_only_analyst" ? <Badge variant="outline">Read-Only</Badge> : null}
       </div>
 
       {/* Transfer Policy Note */}
       <section
         aria-label="Inter-branch transfer policy"
-        className="rounded-lg border border-amber-300 bg-amber-50/80 px-4 py-3 text-xs text-amber-950"
+        className="rounded-lg border border-border bg-raised px-4 py-2.5 text-xs text-muted-foreground"
       >
         <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 size-4 shrink-0 text-amber-800" aria-hidden="true" />
-          <p className="leading-relaxed font-medium">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="leading-relaxed">
             Full-quantity transfers only (no partial dispatch or partial receipt).
-            Approval checks advisory availability without reserving stock (DEC-009).
-            Dispatch deducts source <code className="font-mono">available_qty</code> into
-            destination <code className="font-mono">in_transit_qty</code>, and Receipt
-            converts destination <code className="font-mono">in_transit_qty</code> into{" "}
-            <code className="font-mono">available_qty</code>.
+            Dispatch moves source available stock into destination in-transit stock until
+            receipt is confirmed.
           </p>
         </div>
       </section>
@@ -629,13 +618,13 @@ export function TransfersWorkspace({
         <Card
           role="status"
           data-testid="transfer-action-banner"
-          className="min-w-0 border-emerald-500/40 bg-emerald-500/5"
+          className="min-w-0 border-positive-border bg-positive-bg"
         >
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+              <div className="flex items-center gap-2 text-positive">
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                <CardTitle className="text-base">
+                <CardTitle className="text-base text-positive">
                   {lastActionResult.actionLabel}
                 </CardTitle>
               </div>
@@ -648,7 +637,7 @@ export function TransfersWorkspace({
                 Dismiss
               </Button>
             </div>
-            <CardDescription className="font-mono text-xs break-all text-emerald-900 dark:text-emerald-200">
+            <CardDescription className="font-mono text-xs break-all text-positive">
               Transfer {lastActionResult.transferId} · Status: {lastActionResult.status} ·
               v{lastActionResult.version}
               {lastActionResult.ledgerEntryCount && lastActionResult.ledgerEntryCount > 0
@@ -659,33 +648,40 @@ export function TransfersWorkspace({
         </Card>
       ) : null}
 
-      {/* Status Filter Pills */}
-      <nav aria-label="Filter transfers by status" className="flex flex-wrap gap-2">
-        {STATUS_FILTER_OPTIONS.map((status) => {
-          const isActive = statusFilter === status;
-          const count = workspace.statusCounts[status] ?? 0;
-          return (
-            <Link
-              key={status}
-              href={`/transfers?status=${status}`}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                isActive
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted",
-              )}
-            >
-              <span>{status}</span>
-              <Badge
-                variant={isActive ? "secondary" : "outline"}
-                className="h-4 px-1.5 font-mono text-[11px] tabular-nums"
+      {/* Status Filter Tabs */}
+      <nav
+        aria-label="Filter transfers by status"
+        className="min-w-0 overflow-x-auto border-b border-border"
+      >
+        <div className="flex min-w-max items-center gap-5">
+          {STATUS_FILTER_OPTIONS.map((status) => {
+            const isActive = statusFilter === status;
+            const count = workspace.statusCounts[status] ?? 0;
+            return (
+              <Link
+                key={status}
+                href={`/transfers?status=${status}`}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 border-b-2 pt-1 pb-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+                  isActive
+                    ? "border-brand text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
               >
-                {count}
-              </Badge>
-            </Link>
-          );
-        })}
+                <span>{status}</span>
+                <span
+                  className={cn(
+                    "font-mono text-xs ep-tabular",
+                    isActive ? "text-brand" : "text-faint",
+                  )}
+                >
+                  {count}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Create Transfer Card */}
@@ -693,7 +689,7 @@ export function TransfersWorkspace({
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <ArrowLeftRight className="size-4 shrink-0" aria-hidden="true" />
+              <ArrowLeftRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
               Create Inter-Branch Transfer
             </CardTitle>
             <CardDescription>
@@ -718,7 +714,7 @@ export function TransfersWorkspace({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="min-w-0 space-y-1.5">
                     <Label htmlFor="transfer-source-branch">Source branch</Label>
-                    <select
+                    <Select
                       id="transfer-source-branch"
                       aria-label="Source branch"
                       value={effectiveSourceBranchId}
@@ -726,21 +722,20 @@ export function TransfersWorkspace({
                         setSourceBranchId(e.target.value);
                         setCreateError(null);
                       }}
-                      className="flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       {allOrgBranches.map((branch) => (
                         <option key={branch.id} value={branch.id}>
                           {branch.code} · {branch.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="min-w-0 space-y-1.5">
                     <Label htmlFor="transfer-destination-branch">
                       Destination branch
                     </Label>
-                    <select
+                    <Select
                       id="transfer-destination-branch"
                       aria-label="Destination branch"
                       value={effectiveDestBranchId}
@@ -748,26 +743,25 @@ export function TransfersWorkspace({
                         setDestinationBranchId(e.target.value);
                         setCreateError(null);
                       }}
-                      className="flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       {allOrgBranches.map((branch) => (
                         <option key={branch.id} value={branch.id}>
                           {branch.code} · {branch.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
                 {sameBranchSelected ? (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
                     <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                     Source and destination branches must differ.
                   </p>
                 ) : null}
 
                 {!branchManagerHasEitherSide ? (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
                     <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                     Branch managers must select an assigned branch as either the source or
                     destination branch.
@@ -791,7 +785,7 @@ export function TransfersWorkspace({
                     </Button>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {resolvedLines.map((line, idx) => {
                       const skuLabel =
                         idx === 0 ? "Product SKU" : `Product SKU (Line ${idx + 1})`;
@@ -810,14 +804,14 @@ export function TransfersWorkspace({
                       return (
                         <div
                           key={line.key}
-                          className="min-w-0 rounded-lg border border-border bg-muted/20 p-3"
+                          className="min-w-0 rounded-lg bg-raised p-3.5"
                         >
                           <div className="grid gap-3 md:grid-cols-12 md:items-end">
                             <div className="min-w-0 space-y-1.5 md:col-span-6">
                               <Label htmlFor={`transfer-line-sku-${line.key}`}>
                                 {skuLabel}
                               </Label>
-                              <select
+                              <Select
                                 id={`transfer-line-sku-${line.key}`}
                                 aria-label={skuLabel}
                                 value={line.effectiveProductId}
@@ -826,7 +820,6 @@ export function TransfersWorkspace({
                                     productId: e.target.value,
                                   })
                                 }
-                                className="flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                               >
                                 {productOptions.map((product) => {
                                   const avail =
@@ -839,7 +832,7 @@ export function TransfersWorkspace({
                                     </option>
                                   );
                                 })}
-                              </select>
+                              </Select>
                             </div>
 
                             <div className="min-w-0 space-y-1.5 md:col-span-3">
@@ -854,7 +847,7 @@ export function TransfersWorkspace({
                                 min={1}
                                 max={1000000000}
                                 step={1}
-                                className="tabular-nums"
+                                className="ep-tabular"
                                 value={line.quantity}
                                 onChange={(e) =>
                                   handleUpdateLine(line.key, {
@@ -887,7 +880,7 @@ export function TransfersWorkspace({
                               <span
                                 className={
                                   exceedsAdvisoryStock
-                                    ? "text-amber-700 dark:text-amber-300"
+                                    ? "font-medium text-warning"
                                     : "text-muted-foreground"
                                 }
                               >
@@ -907,7 +900,7 @@ export function TransfersWorkspace({
                 {createError ? (
                   <div
                     role="alert"
-                    className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                    className="rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative"
                   >
                     {createError}
                   </div>
@@ -938,7 +931,7 @@ export function TransfersWorkspace({
           <h2 className="text-lg font-semibold tracking-tight text-foreground">
             Transfer Queue &amp; History
           </h2>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className="text-xs text-muted-foreground ep-tabular">
             Showing {workspace.transfers.length} of {workspace.totalCount} transfer(s)
             {" · "}Page {workspace.page} of {workspace.totalPages}
           </p>
@@ -947,7 +940,7 @@ export function TransfersWorkspace({
         {workspace.transfers.length === 0 ? (
           <Card className="min-w-0">
             <CardContent className="py-8">
-              <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-border bg-raised/50 p-6 text-center text-sm text-muted-foreground">
                 {statusFilter === "ALL"
                   ? "No inter-branch transfers recorded in this branch scope yet."
                   : `No transfers with status ${statusFilter} in this branch scope.`}
@@ -957,7 +950,7 @@ export function TransfersWorkspace({
         ) : (
           <div className="space-y-4">
             {workspace.transfers.map((transfer) => {
-              const statusBadge = getStatusBadgeProps(transfer.status);
+              const statusVariant = getStatusBadgeVariant(transfer.status);
               const { permissions } = transfer;
               const decisionReason = decisionReasonById[transfer.id] ?? "";
               const cancelReason = cancelReasonById[transfer.id] ?? "";
@@ -981,21 +974,15 @@ export function TransfersWorkspace({
                             {transfer.sourceBranchCode} -&gt;{" "}
                             {transfer.destinationBranchCode}
                           </span>
-                          <Badge
-                            variant={statusBadge.variant}
-                            className={cn("font-mono", statusBadge.className)}
-                          >
+                          <Badge variant={statusVariant} className="font-mono">
                             {transfer.status}
-                          </Badge>
-                          <Badge variant="outline" className="font-mono">
-                            v{transfer.version}
                           </Badge>
                         </div>
                         <CardDescription className="space-y-0.5 text-xs">
                           <div className="break-words">
                             {transfer.sourceBranchName} -&gt;{" "}
                             {transfer.destinationBranchName} ·{" "}
-                            <span className="font-mono tabular-nums">
+                            <span className="font-mono ep-tabular">
                               {transfer.totalUnits} total unit(s)
                             </span>
                           </div>
@@ -1003,8 +990,11 @@ export function TransfersWorkspace({
                         </CardDescription>
                       </div>
 
-                      <div className="font-mono text-xs text-muted-foreground">
-                        <div>Created: {formatUtcTimestamp(transfer.createdAt)}</div>
+                      <div className="font-mono text-xs text-muted-foreground ep-tabular sm:text-right">
+                        <div>
+                          v{transfer.version} · Created:{" "}
+                          {formatUtcTimestamp(transfer.createdAt)}
+                        </div>
                         <div>Updated: {formatUtcTimestamp(transfer.updatedAt)}</div>
                       </div>
                     </div>
@@ -1012,7 +1002,7 @@ export function TransfersWorkspace({
 
                   <CardContent className="min-w-0 space-y-4">
                     {/* Actor Trail */}
-                    <div className="grid gap-1.5 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs sm:grid-cols-2">
+                    <div className="grid gap-1.5 rounded-lg bg-raised px-3.5 py-2.5 text-xs sm:grid-cols-2">
                       <div className="min-w-0 break-words">
                         <span className="text-muted-foreground">Created by: </span>
                         <span className="font-medium text-foreground">
@@ -1101,7 +1091,7 @@ export function TransfersWorkspace({
                           <span className="text-muted-foreground">
                             Rejection reason:{" "}
                           </span>
-                          <span className="font-medium text-destructive">
+                          <span className="font-medium text-negative">
                             {transfer.rejectionReason}
                           </span>
                         </div>
@@ -1112,7 +1102,7 @@ export function TransfersWorkspace({
                           <span className="text-muted-foreground">
                             Cancellation reason:{" "}
                           </span>
-                          <span className="font-medium text-destructive">
+                          <span className="font-medium text-negative">
                             {transfer.cancellationReason}
                           </span>
                         </div>
@@ -1126,44 +1116,40 @@ export function TransfersWorkspace({
                     </div>
 
                     {/* Line Items Table */}
-                    <div className="min-w-0 overflow-x-auto">
-                      <table className="w-full min-w-[440px] border-collapse text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                            <th className="py-2 pr-4 font-medium">SKU</th>
-                            <th className="py-2 pr-4 font-medium">Product</th>
-                            <th className="py-2 pr-4 text-right font-medium">Quantity</th>
-                            <th className="py-2 text-right font-medium">
-                              Source Available
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/70">
-                          {transfer.items.map((item) => (
-                            <tr key={item.id}>
-                              <td className="py-2 pr-4 font-mono text-xs font-medium text-foreground">
-                                {item.sku}
-                              </td>
-                              <td className="py-2 pr-4 text-xs text-foreground">
-                                {item.productName}
-                              </td>
-                              <td className="py-2 pr-4 text-right font-mono text-xs font-medium tabular-nums">
-                                {item.quantity}
-                              </td>
-                              <td className="py-2 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                                {item.sourceAvailableQty === null
-                                  ? "Hidden by branch scope"
-                                  : item.sourceAvailableQty}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <Table className="min-w-[440px]">
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>SKU</TableHead>
+                          <TableHead>Product</TableHead>
+                          <TableHead className="text-right">Quantity</TableHead>
+                          <TableHead className="text-right">Source Available</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {transfer.items.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell className="py-2.5 font-mono text-xs font-medium">
+                              {item.sku}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-xs">
+                              {item.productName}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs font-medium ep-tabular">
+                              {item.quantity}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs text-muted-foreground ep-tabular">
+                              {item.sourceAvailableQty === null
+                                ? "Hidden by branch scope"
+                                : item.sourceAvailableQty}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
 
                     {/* Four-eyes Self-Approval Notice */}
                     {permissions.approveBlockedBySelfApproval ? (
-                      <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                      <div className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning">
                         <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
                         <span>
                           Four-eyes rule: creator/editor cannot approve own transfer
@@ -1175,7 +1161,7 @@ export function TransfersWorkspace({
                     {thisCardError ? (
                       <div
                         role="alert"
-                        className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                        className="rounded-lg border border-negative-border bg-negative-bg px-3 py-2 text-xs text-negative"
                       >
                         {thisCardError}
                       </div>
@@ -1188,7 +1174,7 @@ export function TransfersWorkspace({
                     permissions.canCancel ||
                     permissions.canDispatch ||
                     permissions.canReceive ? (
-                      <div className="space-y-3 border-t border-border pt-3">
+                      <div className="space-y-3 border-t border-rule pt-3.5">
                         <div className="flex flex-wrap items-center gap-2">
                           {permissions.canSubmit ? (
                             <Button
@@ -1241,7 +1227,7 @@ export function TransfersWorkspace({
                         </div>
 
                         {permissions.canApprove || permissions.canReject ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                             <Input
                               aria-label={`Decision reason for ${transfer.id}`}
                               maxLength={1000}
@@ -1263,6 +1249,7 @@ export function TransfersWorkspace({
                               type="button"
                               size="sm"
                               variant="destructive"
+                              className="self-start sm:self-auto"
                               disabled={isPending}
                               onClick={() => handleRejectTransfer(transfer)}
                             >
@@ -1272,7 +1259,7 @@ export function TransfersWorkspace({
                         ) : null}
 
                         {permissions.canCancel ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                             <Input
                               aria-label={`Reason for ${transfer.id}`}
                               maxLength={1000}
@@ -1294,6 +1281,7 @@ export function TransfersWorkspace({
                               type="button"
                               size="sm"
                               variant="outline"
+                              className="self-start sm:self-auto"
                               disabled={isPending}
                               onClick={() => handleCancelTransfer(transfer)}
                             >
@@ -1322,7 +1310,7 @@ export function TransfersWorkspace({
             >
               Previous
             </Button>
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground ep-tabular">
               Page {workspace.page} of {workspace.totalPages}
             </span>
             <Button

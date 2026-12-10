@@ -31,12 +31,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   canEditProposalStatus,
   type ProposalView,
   type ProposalsWorkspaceData,
 } from "@/lib/services/proposals";
-import { cn } from "@/lib/utils";
 import {
   PROPOSAL_STATUSES,
   type ActionResult,
@@ -52,6 +53,7 @@ export interface ApprovalsWorkspaceProps {
   canActPo: boolean;
   initialExecutionIdempotencyKey: string;
   statusFilter: ProposalStatus | "ALL";
+  timezone?: string;
 }
 
 type Feedback = { type: "ok" | "error"; text: string } | null;
@@ -61,17 +63,42 @@ const PROPOSAL_TYPE_LABELS: Record<ProposalType, string> = {
   INTERNAL_PO_PROPOSAL: "Internal PO Proposal",
 };
 
-const STATUS_TONES: Record<ProposalStatus, string> = {
-  PENDING_REVIEW:
-    "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  APPROVED:
-    "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  REJECTED: "border-destructive/40 bg-destructive/10 text-destructive",
-  EXPIRED: "border-border bg-muted text-muted-foreground",
-  EXECUTED:
-    "border-emerald-600/50 bg-emerald-600/15 text-emerald-800 dark:text-emerald-200",
-  EXECUTION_FAILED: "border-destructive/50 bg-destructive/15 text-destructive",
-};
+function getStatusBadgeVariant(
+  status: ProposalStatus,
+): "warning" | "positive" | "destructive" | "outline" {
+  switch (status) {
+    case "PENDING_REVIEW":
+      return "warning";
+    case "APPROVED":
+    case "EXECUTED":
+      return "positive";
+    case "REJECTED":
+    case "EXECUTION_FAILED":
+      return "destructive";
+    case "EXPIRED":
+      return "outline";
+  }
+}
+
+function formatExpiryTimestamp(iso: string, timezone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  }
+}
 
 function generateIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -132,10 +159,12 @@ function ProposalCard({
   proposal,
   onFeedback,
   initialExecutionIdempotencyKey,
+  timezone,
 }: {
   proposal: ProposalView;
   onFeedback: (feedback: Feedback) => void;
   initialExecutionIdempotencyKey: string;
+  timezone: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -216,53 +245,52 @@ function ProposalCard({
   return (
     <article
       data-testid="proposal-card"
-      className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm shadow-sm"
+      className="min-w-0 space-y-3.5 rounded-xl border border-border bg-card p-5 text-sm"
     >
-      <header className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{PROPOSAL_TYPE_LABELS[proposal.proposalType]}</Badge>
-        <span
-          className={cn(
-            "rounded border px-2 py-0.5 text-xs font-medium",
-            STATUS_TONES[proposal.status],
-          )}
-        >
-          {proposal.status}
-        </span>
-        <span className="font-mono text-xs text-muted-foreground">
-          #{proposal.id.slice(0, 8)} · v{proposal.version} ·{" "}
-          {shortHash(proposal.payloadHash)}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          Target {proposal.targetBranchCode}
-          {proposal.sourceBranchCode ? ` · Source ${proposal.sourceBranchCode}` : ""}
-        </span>
-        <span className="ml-auto text-xs text-muted-foreground">
-          Expires {new Date(proposal.expiresAt).toLocaleString()}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="outline">{PROPOSAL_TYPE_LABELS[proposal.proposalType]}</Badge>
+          <Badge variant={getStatusBadgeVariant(proposal.status)} className="font-mono">
+            {proposal.status}
+          </Badge>
+          <span className="font-mono text-xs text-muted-foreground ep-tabular">
+            #{proposal.id.slice(0, 8)} · v{proposal.version} ·{" "}
+            {shortHash(proposal.payloadHash)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Target {proposal.targetBranchCode}
+            {proposal.sourceBranchCode ? ` · Source ${proposal.sourceBranchCode}` : ""}
+          </span>
+        </div>
+        <span className="text-xs text-muted-foreground ep-tabular">
+          Expires {formatExpiryTimestamp(proposal.expiresAt, timezone)}
         </span>
       </header>
 
-      <p className="text-muted-foreground">{proposal.rationale}</p>
+      <p className="leading-relaxed text-foreground">{proposal.rationale}</p>
 
-      <details className="rounded border border-border/70 bg-muted/40 p-2">
-        <summary className="cursor-pointer text-xs font-medium">
-          <FileJson className="mr-1 inline size-3.5" aria-hidden="true" />
+      <details className="min-w-0 rounded-lg bg-raised px-3.5 py-2.5">
+        <summary className="cursor-pointer text-xs font-medium text-foreground">
+          <FileJson className="mr-1.5 inline size-3.5 text-brand" aria-hidden="true" />
           Payload v{proposal.version}
         </summary>
-        <pre className="mt-2 max-h-64 overflow-auto text-xs">
+        <pre className="mt-2.5 max-h-64 max-w-full overflow-auto rounded-md border border-rule bg-surface p-3 font-mono text-xs text-foreground">
           {JSON.stringify(proposal.payload, null, 2)}
         </pre>
       </details>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-raised px-3.5 py-2 text-xs text-muted-foreground">
         <span>Requested by {proposal.requestedByLabel}</span>
         {proposal.approvedByLabel ? (
           <span>Approved by {proposal.approvedByLabel}</span>
         ) : null}
         {proposal.rejectionReason ? (
-          <span className="text-destructive">Rejected: {proposal.rejectionReason}</span>
+          <span className="font-medium text-negative">
+            Rejected: {proposal.rejectionReason}
+          </span>
         ) : null}
         {proposal.failureReason ? (
-          <span className="text-destructive">
+          <span className="font-medium text-negative">
             Execution failed: {proposal.failureReason}
           </span>
         ) : null}
@@ -290,14 +318,14 @@ function ProposalCard({
       ) : null}
 
       {proposal.permissions.approveBlockedBySelfApproval ? (
-        <p className="flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300">
+        <p className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning">
           <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
           Four-eyes rule: the requester or last editor cannot approve this proposal.
         </p>
       ) : null}
 
       {proposal.permissions.canReview ? (
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-col gap-2.5 border-t border-rule pt-3 sm:flex-row sm:flex-wrap sm:items-end">
           {proposal.permissions.canApprove ? (
             <Button size="sm" disabled={isPending} onClick={() => handleReview(true)}>
               <CheckCircle2 className="mr-1 size-3.5" aria-hidden="true" />
@@ -306,7 +334,7 @@ function ProposalCard({
           ) : null}
           {proposal.permissions.canReject ? (
             <>
-              <div className="min-w-56 flex-1 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1.5 sm:min-w-56">
                 <Label htmlFor={`reject-${proposal.id}`}>Rejection Reason</Label>
                 <Input
                   id={`reject-${proposal.id}`}
@@ -330,8 +358,8 @@ function ProposalCard({
       ) : null}
 
       {proposal.permissions.canExecute ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-56 flex-1 space-y-1">
+        <div className="flex flex-col gap-2.5 border-t border-rule pt-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="min-w-0 flex-1 space-y-1.5 sm:min-w-56">
             <Label htmlFor={`execute-key-${proposal.id}`}>Idempotency Key</Label>
             <Input
               id={`execute-key-${proposal.id}`}
@@ -348,37 +376,37 @@ function ProposalCard({
       ) : null}
 
       {latestExecution?.status === "SUCCEEDED" ? (
-        <p className="text-xs text-emerald-700 dark:text-emerald-300">
+        <p className="text-xs font-medium text-positive">
           Executed successfully: {latestExecution.createdDocumentType}{" "}
           {latestExecution.createdDocumentId?.slice(0, 8)}…
         </p>
       ) : null}
 
       {editable ? (
-        <div className="space-y-2 rounded border border-border/70 p-2">
+        <div className="space-y-2.5 rounded-lg bg-raised p-3">
           <button
             type="button"
-            className="flex items-center gap-1 text-xs font-medium underline-offset-2 hover:underline"
+            className="flex items-center gap-1.5 text-xs font-medium text-foreground underline-offset-2 hover:underline"
             onClick={() => setIsEditing((prev) => !prev)}
           >
-            <SquarePen className="size-3.5" aria-hidden="true" />
+            <SquarePen className="size-3.5 text-brand" aria-hidden="true" />
             {isEditing ? "Hide edit form" : "Edit proposal"}
           </button>
           {isEditing ? (
-            <div className="space-y-2">
-              <div className="space-y-1">
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
                 <Label htmlFor={`edit-payload-${proposal.id}`}>
                   Edited Payload (JSON)
                 </Label>
-                <textarea
+                <Textarea
                   id={`edit-payload-${proposal.id}`}
                   value={editPayload}
                   onChange={(e) => setEditPayload(e.target.value)}
                   rows={6}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="font-mono text-xs"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor={`edit-rationale-${proposal.id}`}>Edit Rationale</Label>
                 <Input
                   id={`edit-rationale-${proposal.id}`}
@@ -404,6 +432,7 @@ export function ApprovalsWorkspace({
   canActPo,
   initialExecutionIdempotencyKey,
   statusFilter,
+  timezone = "UTC",
 }: ApprovalsWorkspaceProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -493,24 +522,24 @@ export function ApprovalsWorkspace({
     (proposalType === "INTERNAL_PO_PROPOSAL" && canActPo);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {feedback ? (
         <div
           role="status"
           className={
             feedback.type === "ok"
-              ? "rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
-              : "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              ? "rounded-lg border border-positive-border bg-positive-bg px-3.5 py-2.5 text-sm text-positive"
+              : "rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-sm text-negative"
           }
         >
           {feedback.text}
         </div>
       ) : null}
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="size-4" aria-hidden="true" />
+            <ClipboardCheck className="size-4 text-brand" aria-hidden="true" />
             Create Proposal
           </CardTitle>
           <CardDescription>
@@ -518,118 +547,119 @@ export function ApprovalsWorkspace({
             (four-eyes), and execution creates the internal document exactly once.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="proposal-type">Proposal Type</Label>
-              <select
-                id="proposal-type"
-                value={proposalType}
-                onChange={(e) => setProposalType(e.target.value as ProposalType)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-              >
-                <option value="TRANSFER_PROPOSAL">Transfer Proposal</option>
-                <option value="INTERNAL_PO_PROPOSAL">Internal PO Proposal</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="proposal-target-branch">Target Branch</Label>
-              <select
-                id="proposal-target-branch"
-                value={targetBranchId}
-                onChange={(e) => setTargetBranchId(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-              >
-                {activeBranches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.code} · {branch.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {proposalType === "TRANSFER_PROPOSAL" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="proposal-source-branch">Source Branch</Label>
-                <select
-                  id="proposal-source-branch"
-                  value={sourceBranchId}
-                  onChange={(e) => setSourceBranchId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        <CardContent className="min-w-0">
+          <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.15fr]">
+            <div className="min-w-0 space-y-3">
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="proposal-type">Proposal Type</Label>
+                <Select
+                  id="proposal-type"
+                  value={proposalType}
+                  onChange={(e) => setProposalType(e.target.value as ProposalType)}
+                >
+                  <option value="TRANSFER_PROPOSAL">Transfer Proposal</option>
+                  <option value="INTERNAL_PO_PROPOSAL">Internal PO Proposal</option>
+                </Select>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="proposal-target-branch">Target Branch</Label>
+                <Select
+                  id="proposal-target-branch"
+                  value={targetBranchId}
+                  onChange={(e) => setTargetBranchId(e.target.value)}
                 >
                   {activeBranches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                       {branch.code} · {branch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
-            ) : null}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="proposal-payload">Payload (JSON)</Label>
-            <textarea
-              id="proposal-payload"
-              value={payloadText}
-              onChange={(e) => setPayloadText(e.target.value)}
-              placeholder={template}
-              rows={7}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-            />
-            <p className="text-xs text-muted-foreground">
-              {payloadText.trim()
-                ? "Using your JSON."
-                : "Leaving it empty uses the template shown."}
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="proposal-rationale">Rationale</Label>
-              <Input
-                id="proposal-rationale"
-                value={rationale}
-                onChange={(e) => setRationale(e.target.value)}
-                placeholder="Why does this proposal exist?"
-              />
+              {proposalType === "TRANSFER_PROPOSAL" ? (
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="proposal-source-branch">Source Branch</Label>
+                  <Select
+                    id="proposal-source-branch"
+                    value={sourceBranchId}
+                    onChange={(e) => setSourceBranchId(e.target.value)}
+                  >
+                    {activeBranches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.code} · {branch.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : null}
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="proposal-rationale">Rationale</Label>
+                <Input
+                  id="proposal-rationale"
+                  value={rationale}
+                  onChange={(e) => setRationale(e.target.value)}
+                  placeholder="Why does this proposal exist?"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="proposal-evidence">Evidence (JSON, optional)</Label>
+                <Input
+                  id="proposal-evidence"
+                  value={evidenceText}
+                  onChange={(e) => setEvidenceText(e.target.value)}
+                  placeholder='[{"kind":"report","ref":"..."}]'
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="proposal-evidence">Evidence (JSON, optional)</Label>
-              <Input
-                id="proposal-evidence"
-                value={evidenceText}
-                onChange={(e) => setEvidenceText(e.target.value)}
-                placeholder='[{"kind":"report","ref":"..."}]'
-              />
+
+            <div className="min-w-0 space-y-3">
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="proposal-payload">Payload (JSON)</Label>
+                <Textarea
+                  id="proposal-payload"
+                  value={payloadText}
+                  onChange={(e) => setPayloadText(e.target.value)}
+                  placeholder={template}
+                  rows={10}
+                  className="min-h-[216px] font-mono text-xs"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {payloadText.trim()
+                    ? "Using your JSON."
+                    : "Leaving it empty uses the template shown."}
+                </p>
+              </div>
+
+              <Button
+                disabled={isPending || !canCreate || !targetBranchId}
+                onClick={handleCreate}
+              >
+                Create Proposal
+              </Button>
             </div>
           </div>
-
-          <Button
-            disabled={isPending || !canCreate || !targetBranchId}
-            onClick={handleCreate}
-          >
-            Create Proposal
-          </Button>
         </CardContent>
       </Card>
 
-      <section aria-label="Proposal Queue" className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight">Proposal Queue</h2>
-            <p className="text-xs text-muted-foreground">
+      <section aria-label="Proposal Queue" className="min-w-0 space-y-4">
+        <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Proposal Queue
+            </h2>
+            <p className="text-xs text-muted-foreground ep-tabular">
               {workspace.totalCount} proposal(s) · page {workspace.page} of{" "}
               {workspace.totalPages}
             </p>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1">
-              <Label htmlFor="proposal-status-filter">Status Filter</Label>
-              <select
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-44 space-y-1.5">
+              <Label htmlFor="proposal-status-filter" className="block text-xs">
+                Status Filter
+              </Label>
+              <Select
                 id="proposal-status-filter"
                 value={statusDraft}
                 onChange={(e) => setStatusDraft(e.target.value as ProposalStatus | "ALL")}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <option value="ALL">All statuses</option>
                 {PROPOSAL_STATUSES.map((status) => (
@@ -637,7 +667,7 @@ export function ApprovalsWorkspace({
                     {status}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <Button variant="outline" onClick={applyFilter}>
               Filter
@@ -650,7 +680,7 @@ export function ApprovalsWorkspace({
         </div>
 
         {workspace.proposals.length === 0 ? (
-          <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border bg-raised/50 px-4 py-8 text-center text-sm text-muted-foreground">
             No proposals match this filter yet.
           </p>
         ) : (
@@ -661,13 +691,14 @@ export function ApprovalsWorkspace({
                 proposal={proposal}
                 onFeedback={setFeedback}
                 initialExecutionIdempotencyKey={initialExecutionIdempotencyKey}
+                timezone={timezone}
               />
             ))}
           </div>
         )}
 
         {workspace.totalPages > 1 ? (
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
             <Button
               variant="outline"
               size="sm"
@@ -681,7 +712,7 @@ export function ApprovalsWorkspace({
             >
               Previous
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground ep-tabular">
               Page {workspace.page} of {workspace.totalPages}
             </span>
             <Button
@@ -702,7 +733,7 @@ export function ApprovalsWorkspace({
       </section>
 
       {workspace.proposals.some((p) => p.status === "EXECUTION_FAILED") ? (
-        <p className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <p className="flex items-center gap-2 rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative">
           <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
           Failed executions can be edited and re-reviewed; the failure reason is shown on
           each card.

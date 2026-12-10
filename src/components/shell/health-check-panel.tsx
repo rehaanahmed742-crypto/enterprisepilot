@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Activity, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type HealthState =
@@ -39,26 +39,29 @@ export function HealthCheckPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2">
-          <Activity className="size-4 text-primary" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">
-            Application Liveness Check
-          </p>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Verifies Next.js server availability at{" "}
+    <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-raised/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <Activity className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
+        <span className="text-xs font-medium text-foreground">
+          Application Liveness Check
+        </span>
+        <span className="hidden text-faint sm:inline" aria-hidden="true">
+          ·
+        </span>
+        <span className="text-xs text-muted-foreground">
+          Verifies server availability at{" "}
           <code className="font-mono text-foreground">/api/health</code> without claiming
-          database readiness or exposing environment details.
-        </p>
+          database readiness.
+        </span>
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
         {state.status === "ok" && (
           <p
             role="status"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-positive-border bg-positive-bg px-2.5 py-0.5 text-xs font-medium text-positive"
           >
-            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
             <span>
               Liveness OK: status={state.payload.status}, service={state.payload.service},
               mode={state.payload.mode}
@@ -69,23 +72,23 @@ export function HealthCheckPanel() {
         {state.status === "error" && (
           <p
             role="alert"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive"
+            className="inline-flex items-center gap-1.5 rounded-full border border-negative-border bg-negative-bg px-2.5 py-0.5 text-xs font-medium text-negative"
           >
-            <AlertTriangle className="size-3.5" aria-hidden="true" />
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{state.message}</span>
           </p>
         )}
-      </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={runCheck}
-        disabled={state.status === "loading"}
-      >
-        {state.status === "loading" ? "Checking..." : "Check /api/health"}
-      </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={runCheck}
+          disabled={state.status === "loading"}
+        >
+          {state.status === "loading" ? "Checking..." : "Check /api/health"}
+        </Button>
+      </div>
     </div>
   );
 }

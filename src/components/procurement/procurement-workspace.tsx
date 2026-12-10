@@ -9,7 +9,6 @@ import {
   Plus,
   ShieldAlert,
   Trash2,
-  TriangleAlert,
 } from "lucide-react";
 import {
   approvePurchaseOrderAction,
@@ -32,6 +31,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatMinorUnits, MAX_MINOR_UNITS } from "@/lib/money";
 import {
   defaultUnitCostMinor,
@@ -40,7 +48,6 @@ import {
   type PurchaseOrderLineInput,
   type PurchaseOrderView,
 } from "@/lib/services/procurement";
-import { cn } from "@/lib/utils";
 import {
   PURCHASE_ORDER_STATUSES,
   type ActionResult,
@@ -68,9 +75,6 @@ const STATUS_FILTER_OPTIONS: ReadonlyArray<PurchaseOrderStatus | "ALL"> = [
   "ALL",
   ...PURCHASE_ORDER_STATUSES,
 ];
-
-const SELECT_CLASS =
-  "flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
 
 function generateClientKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -117,39 +121,23 @@ function formatUtcTimestamp(iso: string): string {
   return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss} UTC`;
 }
 
-function getStatusBadgeProps(status: PurchaseOrderStatus): {
-  variant: "default" | "secondary" | "destructive" | "outline";
-  className?: string;
-} {
+function getStatusBadgeVariant(
+  status: PurchaseOrderStatus,
+): "default" | "warning" | "info" | "positive" | "destructive" | "outline" {
   switch (status) {
     case "DRAFT":
-      return { variant: "outline" };
+      return "outline";
     case "PENDING_APPROVAL":
-      return {
-        variant: "secondary",
-        className:
-          "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200",
-      };
+      return "warning";
     case "APPROVED":
-      return {
-        variant: "secondary",
-        className: "border-sky-500/30 bg-sky-500/10 text-sky-900 dark:text-sky-200",
-      };
+      return "info";
     case "PARTIALLY_RECEIVED":
-      return {
-        variant: "secondary",
-        className:
-          "border-indigo-500/30 bg-indigo-500/10 text-indigo-900 dark:text-indigo-200",
-      };
+      return "default";
     case "RECEIVED":
-      return {
-        variant: "secondary",
-        className:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
-      };
+      return "positive";
     case "REJECTED":
     case "CANCELLED":
-      return { variant: "destructive" };
+      return "destructive";
   }
 }
 
@@ -663,29 +651,33 @@ export function ProcurementWorkspace({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Procurement &amp; Supplier Control
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Internal supplier directory, supplier SKU costs, purchase orders, and partial
-            goods receipts.
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Internal simulated supplier directory, supplier SKU costs, purchase orders,
+            and partial goods receipts.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">Internal simulated suppliers</Badge>
-          {!canManage ? <Badge variant="outline">Read-Only Management</Badge> : null}
-          {!canReceive ? <Badge variant="outline">No Receipt Access</Badge> : null}
-        </div>
+        {!canManage || !canReceive ? (
+          <div className="flex flex-wrap gap-2">
+            {!canManage ? <Badge variant="outline">Read-Only Management</Badge> : null}
+            {!canReceive ? <Badge variant="outline">No Receipt Access</Badge> : null}
+          </div>
+        ) : null}
       </div>
 
       {/* Policy note */}
       <section
         aria-label="Internal procurement policy"
-        className="rounded-lg border border-amber-300 bg-amber-50/80 px-4 py-3 text-xs text-amber-950"
+        className="rounded-lg border border-border bg-raised px-4 py-2.5 text-xs text-muted-foreground"
       >
         <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 size-4 shrink-0 text-amber-800" aria-hidden="true" />
-          <p className="leading-relaxed font-medium">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="leading-relaxed">
             All purchase orders are internal-only simulated orders — no external vendor
             transmission or payment occurs. Approval enforces four-eyes separation, and
             goods receipts move stock into the destination branch only after approval.
@@ -695,12 +687,12 @@ export function ProcurementWorkspace({
 
       {/* Success feedback */}
       {feedback ? (
-        <Card role="status" className="min-w-0 border-emerald-500/40 bg-emerald-500/5">
+        <Card role="status" className="min-w-0 border-positive-border bg-positive-bg">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+              <div className="flex items-center gap-2 text-positive">
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                <CardTitle className="text-base">{feedback}</CardTitle>
+                <CardTitle className="text-base text-positive">{feedback}</CardTitle>
               </div>
               <Button
                 type="button"
@@ -719,41 +711,13 @@ export function ProcurementWorkspace({
       {formError ? (
         <div
           role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="rounded-lg border border-negative-border bg-negative-bg px-3.5 py-2.5 text-xs text-negative"
         >
           {formError}
         </div>
       ) : null}
 
-      {/* Status filter */}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          router.push(buildProcurementHref(filterDraft, 1));
-        }}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-3"
-      >
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="procurement-status-filter">Status Filter</Label>
-          <select
-            id="procurement-status-filter"
-            aria-label="Status Filter"
-            value={filterDraft}
-            onChange={(event) =>
-              setFilterDraft(event.target.value as PurchaseOrderStatus | "ALL")
-            }
-            className={cn(SELECT_CLASS, "min-w-44")}
-          >
-            {STATUS_FILTER_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Button type="submit">Filter</Button>
-      </form>
-
+      {/* Supplier Directory & SKU Cost Mapping */}
       {/* Internal Supplier Directory */}
       <Card role="region" aria-label="Internal Supplier Directory" className="min-w-0">
         <CardHeader>
@@ -764,369 +728,379 @@ export function ProcurementWorkspace({
             Create or update internal simulated suppliers used by purchase orders.
           </CardDescription>
         </CardHeader>
-        <CardContent className="min-w-0 space-y-4">
-          {canManage ? (
-            <form onSubmit={handleCreateSupplier} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="supplier-code">Supplier Code</Label>
-                  <Input
-                    id="supplier-code"
-                    value={supplierCode}
-                    onChange={(event) => {
-                      setSupplierCode(event.target.value);
-                      clearFeedback();
-                    }}
-                    maxLength={32}
-                    required
-                    disabled={!canManage || isPending}
-                    placeholder="SUP-01"
-                  />
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="supplier-name">Supplier Name</Label>
-                  <Input
-                    id="supplier-name"
-                    value={supplierName}
-                    onChange={(event) => {
-                      setSupplierName(event.target.value);
-                      clearFeedback();
-                    }}
-                    maxLength={120}
-                    required
-                    disabled={!canManage || isPending}
-                    placeholder="Internal Supply Co."
-                  />
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="supplier-lead-time">Lead Time (Days)</Label>
-                  <Input
-                    id="supplier-lead-time"
-                    type="number"
-                    min={0}
-                    max={3650}
-                    step={1}
-                    value={leadTimeDays}
-                    onChange={(event) => {
-                      setLeadTimeDays(event.target.value);
-                      clearFeedback();
-                    }}
-                    className="tabular-nums"
-                    disabled={!canManage || isPending}
-                  />
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="supplier-contact-notes">Contact Notes</Label>
-                  <Input
-                    id="supplier-contact-notes"
-                    value={contactNotes}
-                    onChange={(event) => {
-                      setContactNotes(event.target.value);
-                      clearFeedback();
-                    }}
-                    maxLength={1000}
-                    disabled={!canManage || isPending}
-                    placeholder="Optional contact details"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={!canManage || isPending}>
-                  Create Supplier
-                </Button>
-                {!canManage ? (
-                  <span className="text-xs text-muted-foreground">
-                    Your role cannot manage suppliers.
-                  </span>
-                ) : null}
-              </div>
-            </form>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Your role can view the supplier directory but cannot manage suppliers.
-            </p>
-          )}
-
-          {data.suppliers.length > 0 ? (
-            <div className="min-w-0 overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                    <th className="py-2 pr-4 font-medium">Code</th>
-                    <th className="py-2 pr-4 font-medium">Name</th>
-                    <th className="py-2 pr-4 text-right font-medium">Lead Time (Days)</th>
-                    <th className="py-2 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {data.suppliers.map((supplier) => (
-                    <tr key={supplier.id}>
-                      <td className="py-2 pr-4 font-mono text-xs font-medium text-foreground">
-                        {supplier.code}
-                      </td>
-                      <td className="py-2 pr-4 text-xs text-foreground">
-                        {supplier.name}
-                      </td>
-                      <td className="py-2 pr-4 text-right font-mono text-xs tabular-nums">
-                        {supplier.leadTimeDays}
-                      </td>
-                      <td className="py-2 text-xs">
-                        <Badge variant={supplier.isActive ? "secondary" : "outline"}>
-                          {supplier.isActive ? "ACTIVE" : "INACTIVE"}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <CardContent className="min-w-0">
+          <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+            <div className="min-w-0">
+              {canManage ? (
+                <form onSubmit={handleCreateSupplier} className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="supplier-code">Supplier Code</Label>
+                      <Input
+                        id="supplier-code"
+                        value={supplierCode}
+                        onChange={(event) => {
+                          setSupplierCode(event.target.value);
+                          clearFeedback();
+                        }}
+                        maxLength={32}
+                        required
+                        disabled={!canManage || isPending}
+                        placeholder="SUP-01"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="supplier-name">Supplier Name</Label>
+                      <Input
+                        id="supplier-name"
+                        value={supplierName}
+                        onChange={(event) => {
+                          setSupplierName(event.target.value);
+                          clearFeedback();
+                        }}
+                        maxLength={120}
+                        required
+                        disabled={!canManage || isPending}
+                        placeholder="Internal Supply Co."
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="supplier-lead-time">Lead Time (Days)</Label>
+                      <Input
+                        id="supplier-lead-time"
+                        type="number"
+                        min={0}
+                        max={3650}
+                        step={1}
+                        value={leadTimeDays}
+                        onChange={(event) => {
+                          setLeadTimeDays(event.target.value);
+                          clearFeedback();
+                        }}
+                        className="ep-tabular"
+                        disabled={!canManage || isPending}
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <Label htmlFor="supplier-contact-notes">Contact Notes</Label>
+                      <Input
+                        id="supplier-contact-notes"
+                        value={contactNotes}
+                        onChange={(event) => {
+                          setContactNotes(event.target.value);
+                          clearFeedback();
+                        }}
+                        maxLength={1000}
+                        disabled={!canManage || isPending}
+                        placeholder="Optional contact details"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="submit" disabled={!canManage || isPending}>
+                      Create Supplier
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Your role can view the supplier directory but cannot manage suppliers.
+                </p>
+              )}
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No suppliers have been created yet.
-            </p>
-          )}
+          </div>
+
+          <div className="min-w-0">
+            {data.suppliers.length > 0 ? (
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-rule">
+                <Table className="min-w-[420px]">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="pl-3">Code</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead className="text-right">Lead Time (Days)</TableHead>
+                      <TableHead className="pr-3">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.suppliers.map((supplier) => (
+                      <TableRow key={supplier.id}>
+                        <TableCell className="py-2.5 pl-3 font-mono text-xs font-medium">
+                          {supplier.code}
+                        </TableCell>
+                        <TableCell className="py-2.5 text-xs">{supplier.name}</TableCell>
+                        <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                          {supplier.leadTimeDays}
+                        </TableCell>
+                        <TableCell className="py-2.5 pr-3 text-xs">
+                          <Badge variant={supplier.isActive ? "positive" : "outline"}>
+                            {supplier.isActive ? "ACTIVE" : "INACTIVE"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No suppliers have been created yet.
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      {/* Supplier SKU Cost Mapping */}
-      <Card role="region" aria-label="Supplier SKU Cost Mapping" className="min-w-0">
-        <CardHeader>
-          <CardTitle role="heading" aria-level={2}>
-            Supplier SKU Cost Mapping
-          </CardTitle>
-          <CardDescription>
-            Set the default internal unit cost for a supplier and catalog SKU pair.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="min-w-0">
-          {!canManage ? (
-            <p className="text-sm text-muted-foreground">
-              Your role cannot manage supplier SKU costs.
-            </p>
-          ) : activeSuppliers.length === 0 || activeProducts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Create an active supplier and at least one active catalog SKU first.
-            </p>
-          ) : (
-            <form onSubmit={handleSaveCost} className="space-y-3">
-              <div className="grid gap-3 md:grid-cols-3">
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="cost-supplier">Supplier</Label>
-                  <select
-                    id="cost-supplier"
-                    aria-label="Supplier"
-                    value={effectiveSupplierId}
-                    onChange={(event) => handleCostSupplierChange(event.target.value)}
-                    className={SELECT_CLASS}
-                    disabled={!canManage || isPending}
-                  >
-                    {activeSuppliers.map((supplier) => (
-                      <option key={supplier.id} value={supplier.id}>
-                        {supplier.code} · {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="cost-sku">SKU</Label>
-                  <select
-                    id="cost-sku"
-                    aria-label="SKU"
-                    value={effectiveCostProductId}
-                    onChange={(event) => handleCostProductChange(event.target.value)}
-                    className={SELECT_CLASS}
-                    disabled={!canManage || isPending}
-                  >
-                    {activeProducts.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.sku} · {product.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="cost-minor">Unit Cost (Minor Units)</Label>
-                  <Input
-                    id="cost-minor"
-                    type="number"
-                    min={0}
-                    step={1}
-                    value={costMinor}
-                    onChange={(event) => {
-                      setCostMinor(event.target.value);
-                      clearFeedback();
-                    }}
-                    className="tabular-nums"
-                    disabled={!canManage || isPending}
-                  />
-                </div>
-              </div>
-              <Button type="submit" disabled={!canManage || isPending}>
-                Save Supplier Cost
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Create Internal Purchase Order */}
-      <Card role="region" aria-label="Create Internal Purchase Order" className="min-w-0">
-        <CardHeader>
-          <CardTitle role="heading" aria-level={2}>
-            Create Internal Purchase Order
-          </CardTitle>
-          <CardDescription>
-            Draft an internal PO with supplier cost defaults, or create and submit it for
-            approval in one step.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="min-w-0">
-          {!canManage ? (
-            <p className="text-sm text-muted-foreground">
-              Your role cannot create purchase orders. Existing orders remain visible
-              below in your branch scope.
-            </p>
-          ) : activeSuppliers.length === 0 ||
-            activeBranches.length === 0 ||
-            activeProducts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              An active supplier, destination branch, and catalog SKU are required to
-              create a purchase order.
-            </p>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                handleCreatePo(true);
-              }}
-              className="space-y-4"
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="po-supplier">Supplier</Label>
-                  <select
-                    id="po-supplier"
-                    aria-label="Supplier"
-                    value={effectivePoSupplierId}
-                    onChange={(event) => handlePoSupplierChange(event.target.value)}
-                    className={SELECT_CLASS}
-                    disabled={!canManage || isPending}
-                  >
-                    {activeSuppliers.map((supplier) => (
-                      <option key={supplier.id} value={supplier.id}>
-                        {supplier.code} · {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="min-w-0 space-y-1.5">
-                  <Label htmlFor="po-destination-branch">Destination Branch</Label>
-                  <select
-                    id="po-destination-branch"
-                    aria-label="Destination Branch"
-                    value={effectivePoBranchId}
-                    onChange={(event) => {
-                      setPoDestinationBranchId(event.target.value);
-                      clearFeedback();
-                    }}
-                    className={SELECT_CLASS}
-                    disabled={!canManage || isPending}
-                  >
-                    {activeBranches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.code} · {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    Purchase Order Lines
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!canManage || isPending}
-                    onClick={handleAddLine}
-                  >
-                    <Plus className="mr-1 size-3.5" aria-hidden="true" />
-                    Add SKU line
-                  </Button>
-                </div>
-
-                {resolvedPoLines.map((line, index) => {
-                  const skuLabel = index === 0 ? "SKU" : `SKU (Line ${index + 1})`;
-                  const qtyLabel =
-                    index === 0
-                      ? "Ordered Quantity"
-                      : `Ordered Quantity (Line ${index + 1})`;
-                  const costLabel =
-                    index === 0 ? "Unit Cost" : `Unit Cost (Line ${index + 1})`;
-                  return (
-                    <div
-                      key={line.key}
-                      className="min-w-0 rounded-lg border border-border bg-muted/20 p-3"
+      {/* Supplier SKU Cost Mapping + Create Internal Purchase Order */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <Card
+          role="region"
+          aria-label="Supplier SKU Cost Mapping"
+          className="min-w-0 lg:col-span-5"
+        >
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Supplier SKU Cost Mapping
+            </CardTitle>
+            <CardDescription>
+              Set the default internal unit cost for a supplier and catalog SKU pair.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="min-w-0">
+            {!canManage ? (
+              <p className="text-sm text-muted-foreground">
+                Your role cannot manage supplier SKU costs.
+              </p>
+            ) : activeSuppliers.length === 0 || activeProducts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Create an active supplier and at least one active catalog SKU first.
+              </p>
+            ) : (
+              <form onSubmit={handleSaveCost} className="space-y-3">
+                <div className="space-y-3">
+                  <div className="min-w-0 space-y-1.5">
+                    <Label htmlFor="cost-supplier">Supplier</Label>
+                    <Select
+                      id="cost-supplier"
+                      aria-label="Supplier"
+                      value={effectiveSupplierId}
+                      onChange={(event) => handleCostSupplierChange(event.target.value)}
+                      disabled={!canManage || isPending}
                     >
-                      <div className="grid gap-3 md:grid-cols-12 md:items-end">
-                        <div className="min-w-0 space-y-1.5 md:col-span-5">
-                          <Label htmlFor={`po-sku-${line.key}`}>{skuLabel}</Label>
-                          <select
-                            id={`po-sku-${line.key}`}
-                            aria-label={skuLabel}
-                            value={line.effectiveProductId}
-                            onChange={(event) =>
-                              handleLineProductChange(line.key, event.target.value)
-                            }
-                            className={SELECT_CLASS}
-                            disabled={!canManage || isPending}
-                          >
-                            {activeProducts.map((product) => (
-                              <option key={product.id} value={product.id}>
-                                {product.sku} · {product.name}
-                              </option>
-                            ))}
-                          </select>
+                      {activeSuppliers.map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>
+                          {supplier.code} · {supplier.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <Label htmlFor="cost-sku">SKU</Label>
+                    <Select
+                      id="cost-sku"
+                      aria-label="SKU"
+                      value={effectiveCostProductId}
+                      onChange={(event) => handleCostProductChange(event.target.value)}
+                      disabled={!canManage || isPending}
+                    >
+                      {activeProducts.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.sku} · {product.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <Label htmlFor="cost-minor">Unit Cost (Minor Units)</Label>
+                    <Input
+                      id="cost-minor"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={costMinor}
+                      onChange={(event) => {
+                        setCostMinor(event.target.value);
+                        clearFeedback();
+                      }}
+                      className="ep-tabular"
+                      disabled={!canManage || isPending}
+                    />
+                  </div>
+                </div>
+                <Button type="submit" disabled={!canManage || isPending}>
+                  Save Supplier Cost
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Create Internal Purchase Order */}
+        <Card
+          role="region"
+          aria-label="Create Internal Purchase Order"
+          className="min-w-0 lg:col-span-7"
+        >
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Create Internal Purchase Order
+            </CardTitle>
+            <CardDescription>
+              Draft an internal PO with supplier cost defaults, or create and submit it
+              for approval in one step.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="min-w-0">
+            {!canManage ? (
+              <p className="text-sm text-muted-foreground">
+                Your role cannot create purchase orders. Existing orders remain visible
+                below in your branch scope.
+              </p>
+            ) : activeSuppliers.length === 0 ||
+              activeBranches.length === 0 ||
+              activeProducts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                An active supplier, destination branch, and catalog SKU are required to
+                create a purchase order.
+              </p>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleCreatePo(true);
+                }}
+                className="space-y-4"
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="min-w-0 space-y-1.5">
+                    <Label htmlFor="po-supplier">Supplier</Label>
+                    <Select
+                      id="po-supplier"
+                      aria-label="Supplier"
+                      value={effectivePoSupplierId}
+                      onChange={(event) => handlePoSupplierChange(event.target.value)}
+                      disabled={!canManage || isPending}
+                    >
+                      {activeSuppliers.map((supplier) => (
+                        <option key={supplier.id} value={supplier.id}>
+                          {supplier.code} · {supplier.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <Label htmlFor="po-destination-branch">Destination Branch</Label>
+                    <Select
+                      id="po-destination-branch"
+                      aria-label="Destination Branch"
+                      value={effectivePoBranchId}
+                      onChange={(event) => {
+                        setPoDestinationBranchId(event.target.value);
+                        clearFeedback();
+                      }}
+                      disabled={!canManage || isPending}
+                    >
+                      {activeBranches.map((branch) => (
+                        <option key={branch.id} value={branch.id}>
+                          {branch.code} · {branch.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      Purchase Order Lines
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!canManage || isPending}
+                      onClick={handleAddLine}
+                    >
+                      <Plus className="mr-1 size-3.5" aria-hidden="true" />
+                      Add SKU line
+                    </Button>
+                  </div>
+
+                  {resolvedPoLines.map((line, index) => {
+                    const skuLabel = index === 0 ? "SKU" : `SKU (Line ${index + 1})`;
+                    const qtyLabel =
+                      index === 0
+                        ? "Ordered Quantity"
+                        : `Ordered Quantity (Line ${index + 1})`;
+                    const costLabel =
+                      index === 0 ? "Unit Cost" : `Unit Cost (Line ${index + 1})`;
+                    return (
+                      <div
+                        key={line.key}
+                        className="min-w-0 space-y-2.5 rounded-lg bg-raised p-3.5"
+                      >
+                        <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                          <div className="min-w-0 space-y-1.5 sm:col-span-6">
+                            <Label htmlFor={`po-sku-${line.key}`}>{skuLabel}</Label>
+                            <Select
+                              id={`po-sku-${line.key}`}
+                              aria-label={skuLabel}
+                              value={line.effectiveProductId}
+                              onChange={(event) =>
+                                handleLineProductChange(line.key, event.target.value)
+                              }
+                              disabled={!canManage || isPending}
+                            >
+                              {activeProducts.map((product) => (
+                                <option key={product.id} value={product.id}>
+                                  {product.sku} · {product.name}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                          <div className="min-w-0 space-y-1.5 sm:col-span-3">
+                            <Label htmlFor={`po-qty-${line.key}`}>{qtyLabel}</Label>
+                            <Input
+                              id={`po-qty-${line.key}`}
+                              aria-label={qtyLabel}
+                              type="number"
+                              min={1}
+                              max={1000000000}
+                              step={1}
+                              value={line.quantity}
+                              onChange={(event) =>
+                                handleUpdateLine(line.key, {
+                                  quantity: event.target.value,
+                                })
+                              }
+                              className="ep-tabular"
+                              disabled={!canManage || isPending}
+                            />
+                          </div>
+                          <div className="min-w-0 space-y-1.5 sm:col-span-3">
+                            <Label htmlFor={`po-cost-${line.key}`}>{costLabel}</Label>
+                            <Input
+                              id={`po-cost-${line.key}`}
+                              aria-label={costLabel}
+                              type="number"
+                              min={0}
+                              step={1}
+                              value={line.unitCostMinor}
+                              onChange={(event) =>
+                                handleUpdateLine(line.key, {
+                                  unitCostMinor: event.target.value,
+                                })
+                              }
+                              className="ep-tabular"
+                              disabled={!canManage || isPending}
+                            />
+                          </div>
                         </div>
-                        <div className="min-w-0 space-y-1.5 md:col-span-2">
-                          <Label htmlFor={`po-qty-${line.key}`}>{qtyLabel}</Label>
-                          <Input
-                            id={`po-qty-${line.key}`}
-                            aria-label={qtyLabel}
-                            type="number"
-                            min={1}
-                            max={1000000000}
-                            step={1}
-                            value={line.quantity}
-                            onChange={(event) =>
-                              handleUpdateLine(line.key, { quantity: event.target.value })
-                            }
-                            className="tabular-nums"
-                            disabled={!canManage || isPending}
-                          />
-                        </div>
-                        <div className="min-w-0 space-y-1.5 md:col-span-3">
-                          <Label htmlFor={`po-cost-${line.key}`}>{costLabel}</Label>
-                          <Input
-                            id={`po-cost-${line.key}`}
-                            aria-label={costLabel}
-                            type="number"
-                            min={0}
-                            step={1}
-                            value={line.unitCostMinor}
-                            onChange={(event) =>
-                              handleUpdateLine(line.key, {
-                                unitCostMinor: event.target.value,
-                              })
-                            }
-                            className="tabular-nums"
-                            disabled={!canManage || isPending}
-                          />
-                        </div>
-                        <div className="flex items-center justify-end md:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">
+                            Unit cost is entered in minor units; defaults to the supplier
+                            SKU cost.
+                          </p>
                           <Button
                             type="button"
                             size="sm"
@@ -1139,49 +1113,78 @@ export function ProcurementWorkspace({
                           </Button>
                         </div>
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Unit cost is entered in minor units; defaults to the supplier SKU
-                        cost.
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!canManage || isPending}
-                  onClick={() => handleCreatePo(false)}
-                >
-                  Create Purchase Order
-                </Button>
-                <Button type="submit" disabled={!canManage || isPending}>
-                  Create &amp; Submit Order
-                </Button>
-              </div>
-            </form>
-          )}
-        </CardContent>
-      </Card>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!canManage || isPending}
+                    onClick={() => handleCreatePo(false)}
+                  >
+                    Create Purchase Order
+                  </Button>
+                  <Button type="submit" disabled={!canManage || isPending}>
+                    Create &amp; Submit Order
+                  </Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Purchase Orders */}
       <section aria-label="Purchase Orders" className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Purchase Orders
-          </h2>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            Showing {data.purchaseOrders.length} of {data.totalCount} order(s) · Page{" "}
-            {data.page} of {data.totalPages}
-          </p>
+        <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Purchase Orders
+            </h2>
+            <p className="text-xs text-muted-foreground ep-tabular">
+              Showing {data.purchaseOrders.length} of {data.totalCount} order(s) · Page{" "}
+              {data.page} of {data.totalPages}
+            </p>
+          </div>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              router.push(buildProcurementHref(filterDraft, 1));
+            }}
+            className="flex flex-wrap items-end gap-2"
+          >
+            <div className="min-w-44 space-y-1.5">
+              <Label htmlFor="procurement-status-filter" className="block text-xs">
+                Status Filter
+              </Label>
+              <Select
+                id="procurement-status-filter"
+                aria-label="Status Filter"
+                value={filterDraft}
+                onChange={(event) =>
+                  setFilterDraft(event.target.value as PurchaseOrderStatus | "ALL")
+                }
+              >
+                {STATUS_FILTER_OPTIONS.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button type="submit" variant="outline">
+              Filter
+            </Button>
+          </form>
         </div>
 
         {data.purchaseOrders.length === 0 ? (
           <Card className="min-w-0">
             <CardContent className="py-8">
-              <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-border bg-raised/50 p-6 text-center text-sm text-muted-foreground">
                 {statusFilter === "ALL"
                   ? "No purchase orders recorded in this branch scope yet."
                   : `No purchase orders with status ${statusFilter} in this branch scope.`}
@@ -1191,7 +1194,7 @@ export function ProcurementWorkspace({
         ) : (
           <div className="space-y-4">
             {data.purchaseOrders.map((po) => {
-              const statusBadge = getStatusBadgeProps(po.status);
+              const statusVariant = getStatusBadgeVariant(po.status);
               const permissions = po.permissions;
               const thisCardError = cardErrorById[po.id];
               const rejectionReason = rejectionReasonById[po.id] ?? "";
@@ -1209,30 +1212,22 @@ export function ProcurementWorkspace({
                           <span className="font-mono text-sm font-medium text-foreground">
                             {po.supplierCode} -&gt; {po.destinationBranchCode}
                           </span>
-                          <Badge
-                            variant={statusBadge.variant}
-                            className={cn("font-mono", statusBadge.className)}
-                          >
+                          <Badge variant={statusVariant} className="font-mono">
                             {po.status}
                           </Badge>
-                          <Badge variant="outline" className="font-mono">
-                            v{po.version}
-                          </Badge>
-                          {po.isInternalOnly ? (
-                            <Badge variant="outline">Internal</Badge>
-                          ) : null}
                         </div>
                         <CardDescription className="space-y-0.5 text-xs">
                           <div className="break-words">
                             {po.supplierName} · {po.destinationBranchName}
+                            {po.isInternalOnly ? " · Internal" : ""}
                           </div>
                           <div className="font-mono break-all">ID: {po.id}</div>
                         </CardDescription>
                       </div>
-                      <div className="text-right text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground ep-tabular sm:text-right">
                         <div className="font-medium text-foreground">
                           Total:{" "}
-                          <span className="font-mono tabular-nums">
+                          <span className="font-mono">
                             {formatMinorUnits(
                               po.totalMinor,
                               po.currencyMinorUnits,
@@ -1241,7 +1236,7 @@ export function ProcurementWorkspace({
                           </span>
                         </div>
                         <div className="font-mono">
-                          Created: {formatUtcTimestamp(po.createdAt)}
+                          v{po.version} · Created: {formatUtcTimestamp(po.createdAt)}
                         </div>
                         <div className="font-mono">
                           Updated: {formatUtcTimestamp(po.updatedAt)}
@@ -1251,7 +1246,7 @@ export function ProcurementWorkspace({
                   </CardHeader>
 
                   <CardContent className="min-w-0 space-y-4">
-                    <div className="grid gap-1.5 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs sm:grid-cols-2">
+                    <div className="grid gap-1.5 rounded-lg bg-raised px-3.5 py-2.5 text-xs sm:grid-cols-2">
                       <div className="min-w-0 break-words">
                         <span className="text-muted-foreground">Created by: </span>
                         <span className="font-medium text-foreground">
@@ -1271,7 +1266,7 @@ export function ProcurementWorkspace({
                           <span className="text-muted-foreground">
                             Rejection reason:{" "}
                           </span>
-                          <span className="font-medium text-destructive">
+                          <span className="font-medium text-negative">
                             {po.rejectionReason}
                           </span>
                         </div>
@@ -1281,7 +1276,7 @@ export function ProcurementWorkspace({
                           <span className="text-muted-foreground">
                             Cancellation reason:{" "}
                           </span>
-                          <span className="font-medium text-destructive">
+                          <span className="font-medium text-negative">
                             {po.cancellationReason}
                           </span>
                         </div>
@@ -1293,57 +1288,53 @@ export function ProcurementWorkspace({
                     </div>
 
                     {/* Line items */}
-                    <div className="min-w-0 overflow-x-auto">
-                      <table className="w-full min-w-[520px] border-collapse text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                            <th className="py-2 pr-4 font-medium">SKU</th>
-                            <th className="py-2 pr-4 font-medium">Product</th>
-                            <th className="py-2 pr-4 text-right font-medium">Ordered</th>
-                            <th className="py-2 pr-4 text-right font-medium">Received</th>
-                            <th className="py-2 pr-4 text-right font-medium">
-                              Unit Cost
-                            </th>
-                            <th className="py-2 text-right font-medium">Line Total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/70">
-                          {po.items.map((item) => (
-                            <tr key={item.id}>
-                              <td className="py-2 pr-4 font-mono text-xs font-medium text-foreground">
-                                {item.sku}
-                              </td>
-                              <td className="py-2 pr-4 text-xs text-foreground">
-                                {item.productName}
-                              </td>
-                              <td className="py-2 pr-4 text-right font-mono text-xs tabular-nums">
-                                {item.orderedQty}
-                              </td>
-                              <td className="py-2 pr-4 text-right font-mono text-xs tabular-nums">
-                                {item.receivedQty}
-                              </td>
-                              <td className="py-2 pr-4 text-right font-mono text-xs tabular-nums">
-                                {formatMinorUnits(
-                                  item.unitCostMinor,
-                                  po.currencyMinorUnits,
-                                  po.currencyCode,
-                                )}
-                              </td>
-                              <td className="py-2 text-right font-mono text-xs tabular-nums">
-                                {formatMinorUnits(
-                                  item.lineTotalMinor,
-                                  po.currencyMinorUnits,
-                                  po.currencyCode,
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <Table className="min-w-[520px]">
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>SKU</TableHead>
+                          <TableHead>Product</TableHead>
+                          <TableHead className="text-right">Ordered</TableHead>
+                          <TableHead className="text-right">Received</TableHead>
+                          <TableHead className="text-right">Unit Cost</TableHead>
+                          <TableHead className="text-right">Line Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {po.items.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell className="py-2.5 font-mono text-xs font-medium">
+                              {item.sku}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-xs">
+                              {item.productName}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                              {item.orderedQty}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                              {item.receivedQty}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                              {formatMinorUnits(
+                                item.unitCostMinor,
+                                po.currencyMinorUnits,
+                                po.currencyCode,
+                              )}
+                            </TableCell>
+                            <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                              {formatMinorUnits(
+                                item.lineTotalMinor,
+                                po.currencyMinorUnits,
+                                po.currencyCode,
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
 
                     {permissions.approveBlockedBySelfApproval ? (
-                      <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                      <div className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning">
                         <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
                         <span>
                           Four-eyes rule: creator/editor cannot approve own purchase order
@@ -1354,7 +1345,7 @@ export function ProcurementWorkspace({
                     {thisCardError ? (
                       <div
                         role="alert"
-                        className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                        className="rounded-lg border border-negative-border bg-negative-bg px-3 py-2 text-xs text-negative"
                       >
                         {thisCardError}
                       </div>
@@ -1366,7 +1357,7 @@ export function ProcurementWorkspace({
                         permissions.canReject ||
                         permissions.canCancel)) ||
                     (canReceive && permissions.canReceive) ? (
-                      <div className="space-y-3 border-t border-border pt-3">
+                      <div className="space-y-3 border-t border-rule pt-3.5">
                         <div className="flex flex-wrap items-center gap-2">
                           {canManage && permissions.canSubmit ? (
                             <Button
@@ -1407,7 +1398,7 @@ export function ProcurementWorkspace({
 
                         {canManage &&
                         (permissions.canApprove || permissions.canReject) ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                             <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-sm">
                               <Label htmlFor={`po-reject-reason-${po.id}`}>
                                 Rejection Reason
@@ -1438,6 +1429,7 @@ export function ProcurementWorkspace({
                               type="button"
                               size="sm"
                               variant="destructive"
+                              className="self-start sm:self-auto"
                               disabled={isPending}
                               onClick={() => handleRejectPo(po)}
                             >
@@ -1447,7 +1439,7 @@ export function ProcurementWorkspace({
                         ) : null}
 
                         {canManage && permissions.canCancel ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                             <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-sm">
                               <Label htmlFor={`po-cancel-reason-${po.id}`}>
                                 Cancellation Reason
@@ -1478,6 +1470,7 @@ export function ProcurementWorkspace({
                               type="button"
                               size="sm"
                               variant="outline"
+                              className="self-start sm:self-auto"
                               disabled={isPending}
                               onClick={() => handleCancelPo(po)}
                             >
@@ -1505,7 +1498,7 @@ export function ProcurementWorkspace({
             >
               Previous
             </Button>
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground ep-tabular">
               Page {data.page} of {data.totalPages}
             </span>
             <Button
@@ -1546,7 +1539,7 @@ export function ProcurementWorkspace({
             <form onSubmit={handleRecordReceipt} className="space-y-4">
               <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="receipt-po">Purchase Order</Label>
-                <select
+                <Select
                   id="receipt-po"
                   aria-label="Purchase Order"
                   value={effectiveReceiptPoId}
@@ -1555,7 +1548,6 @@ export function ProcurementWorkspace({
                     setReceiptQtyById({});
                     clearFeedback();
                   }}
-                  className={SELECT_CLASS}
                   disabled={isPending}
                 >
                   {receivableOrders.map((po) => (
@@ -1564,24 +1556,24 @@ export function ProcurementWorkspace({
                       {po.destinationBranchCode} · {po.status}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {selectedReceiptPo ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {selectedReceiptPo.items.map((item) => {
                     const remaining = item.orderedQty - item.receivedQty;
                     if (remaining <= 0) return null;
                     return (
                       <div
                         key={item.id}
-                        className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_160px]"
+                        className="grid gap-2 rounded-lg bg-raised p-3 sm:grid-cols-[minmax(0,1fr)_160px] sm:items-center"
                       >
-                        <div className="min-w-0 space-y-1.5">
+                        <div className="min-w-0 space-y-1">
                           <Label htmlFor={`receipt-qty-${item.id}`}>
                             Receive quantity · {item.sku}
                           </Label>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground ep-tabular">
                             {item.productName} · Remaining {remaining} of{" "}
                             {item.orderedQty}
                           </p>
@@ -1599,7 +1591,7 @@ export function ProcurementWorkspace({
                             setReceiptQtyById((prev) => ({ ...prev, [item.id]: value }));
                             clearFeedback();
                           }}
-                          className="tabular-nums"
+                          className="ep-tabular"
                           disabled={isPending}
                           placeholder="0"
                         />
@@ -1679,9 +1671,12 @@ export function ProcurementWorkspace({
       {/* Branch scope note */}
       <section
         aria-label="Procurement branch scope"
-        className="flex items-start gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
+        className="flex items-start gap-2.5 rounded-lg border border-border bg-raised px-4 py-2.5 text-xs text-muted-foreground"
       >
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <Info
+          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         <span>
           Purchase orders are scoped by destination branch. Actions are enforced
           server-side; currency shown is {currencyCode} ({currencyMinorUnits} minor

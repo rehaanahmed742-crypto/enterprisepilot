@@ -5,6 +5,23 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-rule: var(--rule);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-positive: var(--positive);
+  --color-positive-bg: var(--positive-bg);
+  --color-positive-border: var(--positive-border);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-negative: var(--negative);
+  --color-negative-bg: var(--negative-bg);
+  --color-negative-border: var(--negative-border);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
   --font-sans: var(--font-ep-sans);
   --font-mono: var(--font-ep-mono);
   --font-heading: var(--font-ep-sans);
@@ -33,44 +50,76 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-md: calc(var(--radius) * 0.85);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
 :root {
   --font-ep-sans:
-    "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   --font-ep-mono:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --background: #f5f7f8;
-  --foreground: #111827;
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Framed-sheet light palette tuned to EnterprisePilot's marine-slate brand */
+  --background: #f3f6f8;
+  --foreground: #11161b;
+  --surface: #ffffff;
+  --raised: #f7f9fb;
+  --rule: #eef2f5;
+  --faint: #616c77;
+
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #11161b;
   --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #0f4c5c;
-  --primary-foreground: #f8fafc;
-  --secondary: #e8eef0;
-  --secondary-foreground: #16323a;
-  --muted: #eef1f4;
-  --muted-foreground: #475569;
+  --popover-foreground: #11161b;
+
+  /* Primary interactive controls use obsidian ink; brand accent drives data & active highlights */
+  --primary: #14191f;
+  --primary-foreground: #ffffff;
+  --brand: #0f5b6e;
+
+  --secondary: #edf1f4;
+  --secondary-foreground: #1c2630;
+  --muted: #eef2f5;
+  --muted-foreground: #525d68;
   --accent: #e6eff2;
-  --accent-foreground: #0f4c5c;
+  --accent-foreground: #0f5b6e;
   --destructive: #b91c1c;
-  --border: #d8e0e6;
-  --input: #cbd5e1;
-  --ring: #0f4c5c;
+
+  /* Semantic status palette (4.5:1+ AA ink on soft tinted surfaces) */
+  --positive: #0f5334;
+  --positive-bg: #e8f6ef;
+  --positive-border: #bfe5d1;
+  --warning: #7c4a03;
+  --warning-bg: #fef7e6;
+  --warning-border: #f3dc9d;
+  --negative: #8e1c20;
+  --negative-bg: #fdecec;
+  --negative-border: #f5c2c4;
+  --info: #0f5b6e;
+  --info-bg: #ecf4f6;
+  --info-border: #c4dee5;
+
+  --border: #e4e9ee;
+  --input: #cfd6de;
+  --ring: #0f5b6e;
   --radius: 0.5rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #0f4c5c;
-  --sidebar-primary-foreground: #f8fafc;
-  --sidebar-accent: #e6eff2;
-  --sidebar-accent-foreground: #0f4c5c;
-  --sidebar-border: #d8e0e6;
-  --sidebar-ring: #0f4c5c;
+
+  --sidebar: #f3f6f8;
+  --sidebar-foreground: #11161b;
+  --sidebar-primary: #14191f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #11161b;
+  --sidebar-border: #e4e9ee;
+  --sidebar-ring: #0f5b6e;
+
+  --chart-1: #0f5b6e;
+  --chart-2: #2f70bb;
+  --chart-3: #a86f0c;
+  --chart-muted: #d6dde4;
 }
 
 @layer base {
@@ -80,16 +129,38 @@
 
   html {
     @apply font-sans antialiased;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   a:focus-visible,
   button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
   [tabindex]:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+.ep-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

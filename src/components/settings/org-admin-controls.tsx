@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { manageMembershipAction, upsertBranchAction } from "@/app/actions/settings";
+import { StatusMessage } from "@/components/shell/status-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +15,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/types/database";
 
 export interface SettingsBranchItem {
@@ -168,23 +171,20 @@ export function OrgAdminSettingsControls({
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
+      <Card className="min-w-0">
+        <CardHeader className="border-b border-rule">
           <CardTitle>Manage Branch</CardTitle>
-          <CardDescription>
-            Create or update an organization branch via <code>fn_upsert_branch</code>.
-          </CardDescription>
+          <CardDescription>Create or update an organization branch</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleBranchSubmit} className="space-y-3 text-sm">
-            <div className="space-y-1">
+          <form onSubmit={handleBranchSubmit} className="space-y-4 text-sm">
+            <div className="space-y-1.5">
               <Label htmlFor="branch-edit-target">Target</Label>
-              <select
+              <Select
                 id="branch-edit-target"
                 value={editBranchId}
                 onChange={(e) => selectBranchToEdit(e.target.value)}
                 disabled={isPending}
-                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
               >
                 <option value="">Create new branch</option>
                 {branches.map((b) => (
@@ -192,10 +192,10 @@ export function OrgAdminSettingsControls({
                     Edit {b.code} · {b.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="branch-code-input">Branch code</Label>
                 <Input
                   id="branch-code-input"
@@ -206,7 +206,7 @@ export function OrgAdminSettingsControls({
                   disabled={isPending}
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="branch-name-input">Branch name</Label>
                 <Input
                   id="branch-name-input"
@@ -218,84 +218,80 @@ export function OrgAdminSettingsControls({
                 />
               </div>
             </div>
-            <label className="flex items-center gap-2 text-xs text-foreground">
+            <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
               <input
                 type="checkbox"
                 checked={branchActive}
                 onChange={(e) => setBranchActive(e.target.checked)}
                 disabled={isPending}
+                className="size-4 rounded border-input accent-brand"
               />
               <span>Branch is active</span>
             </label>
             {branchFeedback && (
-              <p
-                role={branchFeedback.type === "error" ? "alert" : "status"}
-                className={
-                  branchFeedback.type === "error"
-                    ? "text-xs text-destructive"
-                    : "text-xs text-emerald-800"
-                }
-              >
-                {branchFeedback.text}
-              </p>
+              <StatusMessage
+                tone={branchFeedback.type === "error" ? "error" : "success"}
+                message={branchFeedback.text}
+              />
             )}
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending ? "Saving…" : editBranchId ? "Update branch" : "Create branch"}
-            </Button>
+            <div>
+              <Button type="submit" size="sm" disabled={isPending}>
+                {isPending ? "Saving…" : editBranchId ? "Update branch" : "Create branch"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="min-w-0">
+        <CardHeader className="border-b border-rule">
           <CardTitle>Manage Membership</CardTitle>
           <CardDescription>
-            Update role, branch assignments, and active state via{" "}
-            <code>fn_manage_membership</code> (last active admin protected).
+            Update role, branch assignments, and active state (last active admin
+            protected)
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleMembershipSubmit} className="space-y-3 text-sm">
-            <div className="space-y-1">
+          <form onSubmit={handleMembershipSubmit} className="space-y-4 text-sm">
+            <div className="space-y-1.5">
               <Label htmlFor="member-select">Member</Label>
-              <select
+              <Select
                 id="member-select"
                 value={selectedUserId}
                 onChange={(e) => selectMemberToEdit(e.target.value)}
                 disabled={isPending}
-                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
               >
                 {memberships.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.fullName} ({m.email})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="member-role-select">Role</Label>
-                <select
+                <Select
                   id="member-role-select"
                   value={memberRole}
                   onChange={(e) => setMemberRole(e.target.value as UserRole)}
                   disabled={isPending}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
                 >
                   {USER_ROLES.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_LABELS[r]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
-              <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-xs text-foreground">
+              <div className="flex items-end sm:pb-2">
+                <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
                   <input
                     type="checkbox"
                     checked={memberActive}
                     onChange={(e) => setMemberActive(e.target.checked)}
                     disabled={isPending}
+                    className="size-4 rounded border-input accent-brand"
                   />
                   <span>Active membership</span>
                 </label>
@@ -303,7 +299,7 @@ export function OrgAdminSettingsControls({
             </div>
 
             {requiresBranches ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">
                   Assigned active branches
                 </p>
@@ -315,13 +311,19 @@ export function OrgAdminSettingsControls({
                       return (
                         <label
                           key={b.id}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border bg-muted/40 px-2 py-1 text-xs"
+                          className={cn(
+                            "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                            checked
+                              ? "border-info-border bg-info-bg text-info"
+                              : "border-border bg-raised text-foreground hover:bg-muted/70",
+                          )}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleBranchAssignment(b.id)}
                             disabled={isPending}
+                            className="size-4 rounded border-input accent-brand"
                           />
                           <span className="font-mono">{b.code}</span>
                         </label>
@@ -330,25 +332,23 @@ export function OrgAdminSettingsControls({
                 </div>
               </div>
             ) : (
-              <Badge variant="outline">Org-wide role (all branches)</Badge>
+              <div>
+                <Badge variant="outline">Org-wide role (all branches)</Badge>
+              </div>
             )}
 
             {memberFeedback && (
-              <p
-                role={memberFeedback.type === "error" ? "alert" : "status"}
-                className={
-                  memberFeedback.type === "error"
-                    ? "text-xs text-destructive"
-                    : "text-xs text-emerald-800"
-                }
-              >
-                {memberFeedback.text}
-              </p>
+              <StatusMessage
+                tone={memberFeedback.type === "error" ? "error" : "success"}
+                message={memberFeedback.text}
+              />
             )}
 
-            <Button type="submit" size="sm" disabled={isPending || !selectedUserId}>
-              {isPending ? "Updating…" : "Update membership"}
-            </Button>
+            <div>
+              <Button type="submit" size="sm" disabled={isPending || !selectedUserId}>
+                {isPending ? "Updating…" : "Update membership"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

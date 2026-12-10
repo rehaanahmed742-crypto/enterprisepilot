@@ -20,9 +20,6 @@ export function WorkspaceAccessDenied({
 }: {
   userEmail: string;
   reason: "no_membership" | "inactive_membership" | "no_assigned_branches";
-  // Standalone pages (app layout, auth layout is already full-height) need the
-  // full-screen wrapper; embedded inside AppShell the shell's own <main> owns
-  // height/padding, so nested min-h-screen would double-size the card.
   fullHeight?: boolean;
 }) {
   const explanation =
@@ -36,13 +33,13 @@ export function WorkspaceAccessDenied({
     <div
       className={
         fullHeight
-          ? "flex min-h-screen items-center justify-center bg-background p-4"
+          ? "flex min-h-dvh items-center justify-center bg-background p-4"
           : "flex items-center justify-center p-4"
       }
     >
-      <Card className="w-full max-w-md border-destructive/30">
+      <Card className="w-full max-w-md border-negative-border">
         <CardHeader className="space-y-2">
-          <div className="flex items-center gap-2 text-destructive">
+          <div className="flex items-center gap-2 text-negative">
             <ShieldBan className="size-5 shrink-0" aria-hidden="true" />
             <CardTitle>Workspace Access Denied</CardTitle>
           </div>
@@ -81,10 +78,10 @@ export function RouteAccessDenied({
 }) {
   return (
     <div className="space-y-6">
-      <Card className="border-destructive/30">
+      <Card className="border-negative-border">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-destructive">
+            <div className="flex items-center gap-2 text-negative">
               <ShieldBan className="size-5 shrink-0" aria-hidden="true" />
               <CardTitle>Access Denied — {routeLabel}</CardTitle>
             </div>
@@ -95,12 +92,14 @@ export function RouteAccessDenied({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{requiredSummary}</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {requiredSummary}
+          </p>
         </CardContent>
         <CardFooter>
           <Link
             href="/"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:bg-raised"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Return to Overview</span>
