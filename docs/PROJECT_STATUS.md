@@ -5,7 +5,7 @@
 ## Current Stage
 
 - **Completed:** Stages `01`–`10` and `12` (application + database + tests).
-- **Implemented, live-provider pending:** Stage `11` (bounded AI Q&A in labeled mock/degraded mode until a provider key is configured), Stage `13` (manual daily review).
+- **Implemented (live AI via OpenRouter):** Stage `11` (bounded AI Q&A live through OpenRouter, DEC-022; labeled mock retained for tests, forced-off, and provider failure), Stage `13` (manual daily review).
 - **In progress:** Stage `14` (security/concurrency/browser/AI-eval suites in mock mode), Stage `15` (CI workflow prepared, not yet executed on a remote), Stage `17` (release notes/demo).
 - **Blocked:** Stage `16` (no staging destination or access provided; localhost is the demo environment).
 - **Target Database Verified:** Hosted Supabase project `ncjfmyhkakgseianfury` reachable via session pooler `aws-1-ap-northeast-1.pooler.supabase.com:5432` and HTTPS `https://ncjfmyhkakgseianfury.supabase.co`. All 12 migrations (`20261209000100` … `20261210000700`) are applied and checksum-tracked.
@@ -17,7 +17,7 @@
 - **08 Transfers:** draft → submit → four-eyes approve → dispatch → receive lifecycle with in-transit tracking (`/transfers`).
 - **09 Procurement:** internal-only suppliers, supplier SKU costs, purchase orders with four-eyes approval, partial/complete goods receipts (`/procurement`).
 - **10 Reporting:** deterministic gross/returns/net sales, branch comparison, daily trend, best sellers, low-stock and pending-operations RPCs in organization timezone; CSV/JSON export (`GET /api/reports/export`) with spreadsheet formula-injection protection. Revenue is never labeled profit.
-- **11 AI:** Vercel AI SDK v6 adapter with four bounded agents (Inventory, Procurement, Sales Intelligence, Coordinator), per-agent tool allowlists, trusted server scope, redacted `agent_runs`/`agent_steps` logging via `fn_log_agent_run`, and a labeled deterministic mock when no provider key is configured (`/intelligence`). Tool-call budget is enforced in `BoundedTools`.
+- **11 AI:** Vercel AI SDK v6 adapter with four bounded agents (Inventory, Procurement, Sales Intelligence, Coordinator), per-agent tool allowlists, trusted server scope, redacted `agent_runs`/`agent_steps` logging via `fn_log_agent_run`, live via `AI_PROVIDER=openrouter` + `OPENROUTER_API_KEY` (DEC-022; smoke-verified 2026-12-10: tool call + structured output in ~3.4s), with a labeled deterministic mock when no provider key is configured or `EP_AI_MOCK=1` (`/intelligence`). Tool-call budget is enforced in `BoundedTools`.
 - **12 Proposals:** persistent versioned, hash-bound proposals with immutable versions/approvals/executions, four-eyes review, edit-invalidation, expiry sweep, and idempotent execution into transfers or internal POs (`/approvals`, `/activity`).
 - **13 Daily review:** manual, feature-flagged daily review action + `/review` UI (DEC-016: no background jobs).
 
@@ -36,7 +36,7 @@
 
 ## Known Limitations
 
-1. **No live AI provider configured** — AI runs in labeled mock/degraded mode; core workflows are unaffected (AC-AI-04).
+1. **Full live AI evaluation pending** — OpenRouter live mode is configured and smoke-verified (tool call + structured output), but the 30-case live-provider evaluation and recorded latency evidence (Stage 14) are not yet run; automated tests still force labeled mock (`EP_AI_MOCK=1`). Core workflows are unaffected either way (AC-AI-04).
 2. **No staging/production deployment** — no authorized destination; localhost preview only.
 3. **No profit reporting** — COGS is not modeled; reports show Gross Sales, Returns, Net Sales.
 4. **No external purchasing/payment/supplier messaging** — suppliers and POs are internal simulations.

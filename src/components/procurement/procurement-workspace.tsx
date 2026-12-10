@@ -808,45 +808,47 @@ export function ProcurementWorkspace({
                 </p>
               )}
             </div>
-          </div>
 
-          <div className="min-w-0">
-            {data.suppliers.length > 0 ? (
-              <div className="max-h-72 overflow-y-auto rounded-lg border border-rule">
-                <Table className="min-w-[420px]">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="pl-3">Code</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead className="text-right">Lead Time (Days)</TableHead>
-                      <TableHead className="pr-3">Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.suppliers.map((supplier) => (
-                      <TableRow key={supplier.id}>
-                        <TableCell className="py-2.5 pl-3 font-mono text-xs font-medium">
-                          {supplier.code}
-                        </TableCell>
-                        <TableCell className="py-2.5 text-xs">{supplier.name}</TableCell>
-                        <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
-                          {supplier.leadTimeDays}
-                        </TableCell>
-                        <TableCell className="py-2.5 pr-3 text-xs">
-                          <Badge variant={supplier.isActive ? "positive" : "outline"}>
-                            {supplier.isActive ? "ACTIVE" : "INACTIVE"}
-                          </Badge>
-                        </TableCell>
+            <div className="min-w-0">
+              {data.suppliers.length > 0 ? (
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-rule">
+                  <Table className="min-w-[420px]">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="pl-3">Code</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead className="text-right">Lead Time (Days)</TableHead>
+                        <TableHead className="pr-3">Status</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No suppliers have been created yet.
-              </p>
-            )}
+                    </TableHeader>
+                    <TableBody>
+                      {data.suppliers.map((supplier) => (
+                        <TableRow key={supplier.id}>
+                          <TableCell className="py-2.5 pl-3 font-mono text-xs font-medium">
+                            {supplier.code}
+                          </TableCell>
+                          <TableCell className="py-2.5 text-xs">
+                            {supplier.name}
+                          </TableCell>
+                          <TableCell className="py-2.5 text-right font-mono text-xs ep-tabular">
+                            {supplier.leadTimeDays}
+                          </TableCell>
+                          <TableCell className="py-2.5 pr-3 text-xs">
+                            <Badge variant={supplier.isActive ? "positive" : "outline"}>
+                              {supplier.isActive ? "ACTIVE" : "INACTIVE"}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No suppliers have been created yet.
+                </p>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

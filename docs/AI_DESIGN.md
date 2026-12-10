@@ -6,11 +6,11 @@
 
 ## 1. Provider Adapter & Model Independence (`DEC-003`)
 
-EnterprisePilot uses the **Vercel AI SDK** (`ai` package `generateText` / `streamText` + `customProvider` adapter in `src/lib/ai/provider.ts`):
+EnterprisePilot uses the **Vercel AI SDK** (`ai` package `generateText` + `Output.object` in the single adapter `src/lib/ai/adapter.ts`, `@ai-sdk/openai@3`):
 
-- **Configurable Runtime Model:** Driven strictly by server environment configuration (`AI_PROVIDER`, `AI_MODEL_ID`, and provider API key). All four agents initially share one configured model adapter (`customProvider`), swappable in one file without changing agent logic or UI code.
+- **Configurable Runtime Model:** Driven strictly by server environment configuration (`AI_PROVIDER`, `AI_MODEL_ID`, and the provider API key). Live providers are `openai` (direct, Responses API model) and `openrouter` (`OPENROUTER_API_KEY`, `baseURL=https://openrouter.ai/api/v1`, Chat Completions model — DEC-022). All four agents share this one adapter; provider changes touch only `adapter.ts` env handling, never agent logic or UI code.
 - **Coding-Assistant Independence:** Switching the developer's coding assistant model when hitting usage caps has **zero** effect on EnterprisePilot's configured model provider.
-- **Availability Check & Graceful Degradation (`BR-AI-09`):** If `AI_PROVIDER` credentials are absent, timed out (`15 s` AbortController budget), or return HTTP 4xx/5xx, `/api/ai/*` logs `agent_runs(status = 'DEGRADED_PROVIDER_UNAVAILABLE')` and returns `503 AI_UNAVAILABLE` with a clean UI notice—never crashing or blocking sales, inventory, transfers, POs, reporting, or manual approvals (`AC-AI-04`).
+- **Availability Check & Graceful Degradation (`BR-AI-09`):** If credentials/model are absent, `EP_AI_MOCK=1`, the provider is unknown, or the live call fails after retries, `runAgent` logs `agent_runs(status = 'DEGRADED_PROVIDER_UNAVAILABLE')` (where applicable) and returns an explicitly labeled mock/degraded answer through the Server Actions — never crashing or blocking sales, inventory, transfers, POs, reporting, or manual approvals (`AC-AI-04`).
 
 ---
 

@@ -91,7 +91,7 @@ function BranchContextControl({
     return (
       <div className="mt-2.5 flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1.5 text-xs text-foreground">
         <MapPin className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
-        <span className="truncate font-medium">
+        <span className="min-w-0 truncate font-medium">
           {singleBranch
             ? `${singleBranch.code} · ${singleBranch.name}`
             : "Org-wide scope"}
@@ -230,7 +230,9 @@ function SidebarNavContent({
         >
           <div className="flex items-center gap-1.5 font-medium text-foreground">
             <Building2 className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
-            <span className="truncate">{context.organization.name}</span>
+            <span className="min-w-0 truncate" title={context.organization.name}>
+              {context.organization.name}
+            </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {context.organization.currencyCode} · {context.organization.timezone}
@@ -276,7 +278,12 @@ function SidebarNavContent({
           </div>
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
-          <span className="truncate text-xs text-faint">{context.user.email}</span>
+          <span
+            className="min-w-0 flex-1 truncate text-xs text-faint"
+            title={context.user.email}
+          >
+            {context.user.email}
+          </span>
           <form action={signOutAction}>
             <Button
               type="submit"

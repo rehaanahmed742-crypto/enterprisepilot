@@ -18,7 +18,7 @@
 - **Local Git Status:** Re-initialized on branch `main` at `/home/irfan/Antigravity projects/EnterprisePilot` with `.gitignore`, zero remotes configured, and no automated commits/pushes. (Original USB `.git` commit history was lost with the USB drive.)
 - **Dedicated Internal Runtime Workspace (`ext4`):** `/home/irfan/.local/share/enterprisepilot-runner`
   - Identified by `.enterprisepilot-runner-marker` (`project: "EnterprisePilot"`).
-  - Updated via one-way manifest-tracked sync (`scripts/runner.mjs`) from the USB source; holds `node_modules/`, `.next/`, `test-results/`, `playwright-report/`, and private `.env.local` (currently absent until configured by the user).
+  - Updated via one-way manifest-tracked sync (`scripts/runner.mjs`) from the USB source; holds `node_modules/`, `.next/`, `test-results/`, `playwright-report/`, and private `.env.local` (present with Supabase + OpenRouter AI vars; record names only, never values).
 
 ## 3. Verified Installed Tools & Stage 05 Application Dependencies
 

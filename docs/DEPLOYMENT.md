@@ -14,7 +14,7 @@
 | `EP_BOOTSTRAP_ADMIN_*`          | server | bootstrap                 | Initial org_admin identity/password                           |
 | `EP_TEST_USER_PASSWORD`         | server | fixtures/tests            | Synthetic account password                                    |
 | `AI_PROVIDER` / `AI_MODEL_ID`   | server | live AI only              | Configured runtime provider (separate from coding assistant)  |
-| `OPENAI_API_KEY`                | server | live AI only              | Provider credential; absent ⇒ labeled mock/degraded mode      |
+| `OPENROUTER_API_KEY` / `OPENAI_API_KEY` | server | live AI only        | Provider credential per `AI_PROVIDER`; absent ⇒ labeled mock/degraded mode |
 | `EP_AI_MOCK`                    | server | no                        | `1` forces labeled mock; automated tests use this             |
 | `EP_DAILY_REVIEW_ENABLED`       | server | no                        | `0` disables the manual review endpoint                       |
 | `CRON_SECRET`                   | server | optional                  | Reserved for Stage 12/13 scheduled sweep only                 |

@@ -117,12 +117,26 @@ function mockAnswer(input: RunAgentInput): AgentAnswer {
 
 export async function runAgent(input: RunAgentInput): Promise<AgentRunResult> {
   const started = Date.now();
-  const provider = (process.env.AI_PROVIDER ?? "").trim() || "none";
+  const provider = (process.env.AI_PROVIDER ?? "").trim().toLowerCase() || "none";
   const modelId = (process.env.AI_MODEL_ID ?? "").trim() || "none";
-  const apiKey = (process.env.OPENAI_API_KEY ?? "").trim();
+  // OpenRouter (OpenAI-compatible) is a live provider alongside direct OpenAI.
+  // Its key comes from OPENROUTER_API_KEY (OPENAI_API_KEY accepted as fallback).
+  const isOpenRouter = provider === "openrouter";
+  const apiKey = (
+    isOpenRouter
+      ? (process.env.OPENROUTER_API_KEY ?? "").trim() ||
+        (process.env.OPENAI_API_KEY ?? "")
+      : (process.env.OPENAI_API_KEY ?? "")
+  ).trim();
+  const apiKeyName = isOpenRouter ? "OPENROUTER_API_KEY" : "OPENAI_API_KEY";
   const mockRequested = process.env.EP_AI_MOCK === "1";
 
-  if (mockRequested || provider !== "openai" || !apiKey) {
+  if (
+    mockRequested ||
+    (provider !== "openai" && !isOpenRouter) ||
+    !apiKey ||
+    modelId === "none"
+  ) {
     return {
       mode: "mock",
       provider: "mock",
@@ -133,18 +147,26 @@ export async function runAgent(input: RunAgentInput): Promise<AgentRunResult> {
       degradedReason: mockRequested
         ? "EP_AI_MOCK=1"
         : !apiKey
-          ? "OPENAI_API_KEY absent"
-          : `AI_PROVIDER=${provider} is not a configured live provider`,
+          ? `${apiKeyName} absent`
+          : modelId === "none"
+            ? "AI_MODEL_ID absent"
+            : `AI_PROVIDER=${provider} is not a configured live provider`,
     };
   }
 
-  const openai = createOpenAI({ apiKey });
+  // OpenRouter implements Chat Completions, not the Responses API, so it
+  // must use openai.chat(modelId) against its /api/v1 base URL (DEC-022).
+  const openai = createOpenAI(
+    isOpenRouter
+      ? { apiKey, baseURL: "https://openrouter.ai/api/v1", name: "openrouter" }
+      : { apiKey },
+  );
   const prompt = buildPrompt(input);
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
     try {
       const result = await generateText({
-        model: openai(modelId),
+        model: isOpenRouter ? openai.chat(modelId) : openai(modelId),
         prompt,
         output: Output.object({ schema: AgentAnswerSchema }),
         tools: buildTools(input.agent, input.tools),

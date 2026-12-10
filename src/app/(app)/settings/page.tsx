@@ -270,10 +270,10 @@ export default async function SettingsPage() {
                     className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">
+                      <p className="font-medium break-words text-foreground">
                         {member.fullName}
                       </p>
-                      <p className="truncate font-mono text-xs text-muted-foreground">
+                      <p className="font-mono text-xs break-words text-muted-foreground">
                         {member.email}
                       </p>
                     </div>
